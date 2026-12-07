@@ -8,7 +8,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react"
-import { Check, ChevronDown, Mail } from "lucide-react"
+import { Check, ChevronDown } from "lucide-react"
 import posthog from "posthog-js"
 import { Button } from "@/components/ui/button"
 import {
@@ -27,46 +27,6 @@ import {
   GREETING_SIGNOFF_CATEGORIES,
 } from "@/lib/greeting"
 
-const EMAIL_COOLDOWN_MS = 60_000
-const SESSION_COOLDOWN_KEY = "festive_email_cooldown_session"
-
-function getStoredCooldownUntil(nameKey: string): number {
-  if (typeof window === "undefined") return 0
-  try {
-    const sessionUntil = Number(
-      window.sessionStorage.getItem(SESSION_COOLDOWN_KEY) ?? "0"
-    )
-    const nameUntil = nameKey
-      ? Number(
-          window.sessionStorage.getItem(
-            `festive_email_cooldown_name:${nameKey}`
-          ) ?? "0"
-        )
-      : 0
-    return Math.max(
-      Number.isFinite(sessionUntil) ? sessionUntil : 0,
-      Number.isFinite(nameUntil) ? nameUntil : 0
-    )
-  } catch {
-    return 0
-  }
-}
-
-function storeCooldownUntil(nameKey: string, expiresAt: number) {
-  if (typeof window === "undefined") return
-  try {
-    window.sessionStorage.setItem(SESSION_COOLDOWN_KEY, String(expiresAt))
-    if (nameKey) {
-      window.sessionStorage.setItem(
-        `festive_email_cooldown_name:${nameKey}`,
-        String(expiresAt)
-      )
-    }
-  } catch {
-    // Ignore storage errors (e.g. private browsing restrictions)
-  }
-}
-
 type ShareGreetingProps = {
   defaultFrom: string
 }
@@ -74,28 +34,14 @@ type ShareGreetingProps = {
 export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
   const [open, setOpen] = useState(false)
   const [toName, setToName] = useState("")
-  const [recipientName, setRecipientName] = useState("")
   const [fromName, setFromName] = useState(defaultFrom)
   const [signOff, setSignOff] = useState<string>(GREETING_SIGNOFFS[0])
   const [searchQuery, setSearchQuery] = useState("")
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [highlightedIndex, setHighlightedIndex] = useState(0)
   const [copied, setCopied] = useState(false)
-  const [sendingEmail, setSendingEmail] = useState(false)
-  const [emailSent, setEmailSent] = useState(false)
-  const [emailError, setEmailError] = useState("")
-  const [cooldownUntil, setCooldownUntil] = useState(0)
-  const [now, setNow] = useState(0)
   const optionRefs = useRef<(HTMLLIElement | null)[]>([])
   const shouldScrollRef = useRef(false)
-
-  const trimmedToInput = toName.trim()
-  const isEmailRecipient = trimmedToInput.includes("@")
-  const recipientDisplayName = isEmailRecipient
-    ? recipientName.trim()
-    : trimmedToInput
-  const cooldownSeconds =
-    cooldownUntil > now ? Math.ceil((cooldownUntil - now) / 1000) : 0
 
   const filteredGroups = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
@@ -134,34 +80,11 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     el?.scrollIntoView({ block: "nearest" })
   }, [highlightedIndex, dropdownOpen, filteredSignOffs.length])
 
-  useEffect(() => {
-    if (cooldownUntil <= Date.now()) return
-    const interval = window.setInterval(() => {
-      const current = Date.now()
-      setNow(current)
-      if (current >= cooldownUntil) {
-        window.clearInterval(interval)
-      }
-    }, 500)
-    return () => window.clearInterval(interval)
-  }, [cooldownUntil])
-
-  function syncCooldown(nameForLimit: string) {
-    const current = Date.now()
-    setNow(current)
-    setCooldownUntil(getStoredCooldownUntil(nameForLimit.trim().toLowerCase()))
-  }
-
   function handleOpen() {
     setFromName(defaultFrom)
-    setRecipientName("")
     setSearchQuery("")
     setDropdownOpen(false)
     setCopied(false)
-    setSendingEmail(false)
-    setEmailSent(false)
-    setEmailError("")
-    syncCooldown(defaultFrom)
     setOpen(true)
     posthog.capture("share_dialog_opened")
   }
@@ -172,8 +95,6 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     setSearchQuery("")
     setDropdownOpen(false)
     setCopied(false)
-    setEmailSent(false)
-    setEmailError("")
   }
 
   function handleSearchKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -215,11 +136,13 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     }
   }
 
-  async function handleCopyLink() {
+  async function handleCopy(e: FormEvent) {
+    e.preventDefault()
+    const trimmedTo = toName.trim()
     const trimmedFrom = fromName.trim()
-    if (!recipientDisplayName) return
+    if (!trimmedTo) return
 
-    const slug = encodeGreetingSlug(recipientDisplayName, trimmedFrom, signOff)
+    const slug = encodeGreetingSlug(trimmedTo, trimmedFrom, signOff)
     const shareUrl = `${window.location.origin}/${slug}`
 
     try {
@@ -232,92 +155,6 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
       window.setTimeout(() => setCopied(false), 2000)
     } catch (err) {
       console.error("Failed to copy share link:", err)
-    }
-  }
-
-  async function handleSendEmail() {
-    const trimmedFrom = fromName.trim()
-    const trimmedEmail = trimmedToInput
-    if (!isEmailRecipient || !recipientDisplayName || sendingEmail) return
-
-    const rateLimitName = (trimmedFrom || recipientDisplayName).toLowerCase()
-    const current = Date.now()
-    const storedUntil = getStoredCooldownUntil(rateLimitName)
-    if (storedUntil > current) {
-      setNow(current)
-      setCooldownUntil(storedUntil)
-      const waitSec = Math.ceil((storedUntil - current) / 1000)
-      setEmailError(
-        `You can only send 1 email per minute. Please wait ${waitSec}s.`
-      )
-      return
-    }
-
-    const slug = encodeGreetingSlug(recipientDisplayName, trimmedFrom, signOff)
-    const shareUrl = `${window.location.origin}/${slug}`
-
-    setSendingEmail(true)
-    setEmailError("")
-    setEmailSent(false)
-
-    try {
-      const response = await fetch("/api/send-greeting", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-POSTHOG-DISTINCT-ID": posthog.get_distinct_id(),
-        },
-        body: JSON.stringify({
-          toEmail: trimmedEmail,
-          toName: recipientDisplayName,
-          fromName: trimmedFrom,
-          signOff,
-          shareUrl,
-        }),
-      })
-
-      const data = (await response.json().catch(() => ({}))) as {
-        error?: string
-        retryAfterSeconds?: number
-      }
-
-      if (!response.ok) {
-        posthog.capture("greeting_email_failed", {
-          status: response.status,
-          rate_limited: response.status === 429,
-        })
-        if (response.status === 429 && data.retryAfterSeconds) {
-          const until = Date.now() + data.retryAfterSeconds * 1000
-          storeCooldownUntil(rateLimitName, until)
-          setNow(Date.now())
-          setCooldownUntil(until)
-        }
-        setEmailError(data.error || "Failed to send email.")
-        return
-      }
-
-      const until =
-        Date.now() + (data.retryAfterSeconds ?? EMAIL_COOLDOWN_MS / 1000) * 1000
-      storeCooldownUntil(rateLimitName, until)
-      setNow(Date.now())
-      setCooldownUntil(until)
-      setEmailSent(true)
-      window.setTimeout(() => setEmailSent(false), 3000)
-    } catch (err) {
-      console.error("Failed to send greeting email:", err)
-      setEmailError("Network error while sending email. Please try again.")
-    } finally {
-      setSendingEmail(false)
-    }
-  }
-
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault()
-    if (!trimmedToInput || !recipientDisplayName) return
-    if (isEmailRecipient) {
-      await handleSendEmail()
-    } else {
-      await handleCopyLink()
     }
   }
 
@@ -342,7 +179,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
             <div className="absolute inset-x-0 top-0 h-32 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(255,217,138,0.14),transparent_75%)]" />
           </div>
 
-          <form onSubmit={handleSubmit} className="relative grid gap-6">
+          <form onSubmit={handleCopy} className="relative grid gap-6">
             <DialogHeader className="gap-2">
               <DialogTitle
                 className="text-4xl font-bold tracking-tight text-white"
@@ -351,8 +188,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                 Share a tree
               </DialogTitle>
               <DialogDescription className="text-lg leading-relaxed text-zinc-400">
-                Enter a name to copy a link, or an email address to send their
-                Christmas card directly
+                Create a personalized Christmas tree link to send to someone
               </DialogDescription>
             </DialogHeader>
 
@@ -366,43 +202,17 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                 </Label>
                 <Input
                   id="share-to"
-                  placeholder="e.g. Alex or alex@example.com"
+                  placeholder="e.g. Alex"
                   value={toName}
                   onChange={(e) => {
                     setToName(e.target.value)
                     setCopied(false)
-                    setEmailSent(false)
-                    setEmailError("")
                   }}
                   autoComplete="off"
                   autoFocus
                   className="h-14 rounded-2xl border-white/15 bg-white/[0.04] px-5 text-xl text-white placeholder:text-zinc-500 transition-all focus-visible:border-amber-200/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-amber-200/15 md:text-xl dark:bg-white/[0.04]"
                 />
               </Field>
-
-              {isEmailRecipient && (
-                <Field className="gap-2.5">
-                  <Label
-                    htmlFor="share-recipient-name"
-                    className="text-lg font-medium text-zinc-300"
-                  >
-                    Their name
-                  </Label>
-                  <Input
-                    id="share-recipient-name"
-                    placeholder="e.g. Alex"
-                    value={recipientName}
-                    onChange={(e) => {
-                      setRecipientName(e.target.value)
-                      setCopied(false)
-                      setEmailSent(false)
-                      setEmailError("")
-                    }}
-                    autoComplete="off"
-                    className="h-14 rounded-2xl border-white/15 bg-white/[0.04] px-5 text-xl text-white placeholder:text-zinc-500 transition-all focus-visible:border-amber-200/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-amber-200/15 md:text-xl dark:bg-white/[0.04]"
-                  />
-                </Field>
-              )}
 
               <Field className="gap-2.5">
                 <Label
@@ -534,9 +344,6 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                   onChange={(e) => {
                     setFromName(e.target.value)
                     setCopied(false)
-                    setEmailSent(false)
-                    setEmailError("")
-                    syncCooldown(e.target.value)
                   }}
                   autoComplete="off"
                   className="h-14 rounded-2xl border-white/15 bg-white/[0.04] px-5 text-xl text-white placeholder:text-zinc-500 transition-all focus-visible:border-amber-200/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-amber-200/15 md:text-xl dark:bg-white/[0.04]"
@@ -544,74 +351,26 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
               </Field>
             </FieldGroup>
 
-            {recipientDisplayName && (
+            {toName.trim() && (
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 text-center">
                 <p className="text-2xl font-bold text-white">
-                  Merry Christmas, {recipientDisplayName}
+                  Merry Christmas, {toName.trim()}
                 </p>
                 {fromName.trim() && (
                   <p className="mt-1 text-lg text-zinc-300">
                     {signOff} {fromName.trim()}
                   </p>
                 )}
-                {isEmailRecipient && (
-                  <p className="mt-2 flex items-center justify-center gap-1.5 text-sm text-amber-200/80">
-                    <Mail className="size-3.5" />
-                    <span>Will email {trimmedToInput}</span>
-                  </p>
-                )}
               </div>
             )}
 
-            {emailError && (
-              <p
-                role="alert"
-                className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-center text-base text-red-400"
-              >
-                {emailError}
-              </p>
-            )}
-
-            {isEmailRecipient ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Button
-                  type="submit"
-                  disabled={
-                    !trimmedToInput ||
-                    !recipientDisplayName ||
-                    sendingEmail ||
-                    cooldownSeconds > 0
-                  }
-                  className="h-14 w-full cursor-pointer rounded-2xl bg-white text-xl font-bold text-black transition-all hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <Mail className="size-5" />
-                  {sendingEmail
-                    ? "Sending..."
-                    : emailSent
-                      ? "Email Sent!"
-                      : cooldownSeconds > 0
-                        ? `Wait ${cooldownSeconds}s`
-                        : "Send Email"}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleCopyLink}
-                  disabled={!recipientDisplayName}
-                  className="h-14 w-full cursor-pointer rounded-2xl border-white/20 bg-white/[0.06] text-xl font-bold text-white transition-all hover:bg-white/15 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {copied ? "Copied Link!" : "Copy Link"}
-                </Button>
-              </div>
-            ) : (
-              <Button
-                type="submit"
-                disabled={!trimmedToInput}
-                className="h-14 w-full cursor-pointer rounded-2xl bg-white text-xl font-bold text-black transition-all hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {copied ? "Copied Link!" : "Copy Share Link"}
-              </Button>
-            )}
+            <Button
+              type="submit"
+              disabled={!toName.trim()}
+              className="h-14 w-full cursor-pointer rounded-2xl bg-white text-xl font-bold text-black transition-all hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {copied ? "Copied Link!" : "Copy Share Link"}
+            </Button>
           </form>
         </DialogContent>
       </Dialog>
