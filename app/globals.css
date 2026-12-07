@@ -1,13 +1,14 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+html,
 body {
-  overflow-y: auto;
-  overflow-x: hidden; /* Hide horizontal scrollbar */
+  overflow-x: clip; /* Prevent horizontal overflow without trapping mobile vertical scroll */
 }
 @media (min-width: 768px) {
+  html,
   body {
-    overflow-y: hidden; /* Hide vertical scrollbar */
+    overflow-y: hidden; /* Hide vertical scrollbar on desktop */
   }
 }
 @custom-variant dark (&:is(.dark *));

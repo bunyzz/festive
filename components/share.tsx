@@ -173,34 +173,34 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
-          className="overflow-visible rounded-3xl border border-white/10 bg-zinc-950/95 p-9 shadow-[0_0_70px_-15px_rgba(255,217,138,0.22)] ring-0 backdrop-blur-xl sm:max-w-xl"
+          className="max-h-[calc(100dvh-2rem)] max-w-[min(80vw,22rem)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-zinc-950/95 p-6 shadow-[0_0_70px_-15px_rgba(255,217,138,0.22)] ring-0 backdrop-blur-xl md:max-h-none md:max-w-xl md:overflow-visible md:rounded-3xl md:p-9"
           style={{ fontFamily: '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive' }}
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl"
+            className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl md:rounded-3xl"
           >
-            <div className="absolute inset-x-0 top-0 h-32 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(255,217,138,0.14),transparent_75%)]" />
+            <div className="absolute inset-x-0 top-0 h-24 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(255,217,138,0.14),transparent_75%)] md:h-32" />
           </div>
 
-          <form onSubmit={handleCopy} className="relative grid gap-6">
-            <DialogHeader className="gap-2">
+          <form onSubmit={handleCopy} className="relative grid gap-4 md:gap-6">
+            <DialogHeader className="gap-1.5 md:gap-2">
               <DialogTitle
-                className="text-4xl font-bold tracking-tight text-white"
+                className="text-[1.8rem] font-bold tracking-tight text-white md:text-4xl"
                 style={{ fontFamily: '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive' }}
               >
                 Share a tree
               </DialogTitle>
-              <DialogDescription className="text-lg leading-relaxed text-zinc-400">
+              <DialogDescription className="text-sm leading-relaxed text-zinc-400 md:text-lg">
                 Create a personalized Christmas tree link to send to someone
               </DialogDescription>
             </DialogHeader>
 
-            <FieldGroup className="gap-5">
-              <Field className="gap-2.5">
+            <FieldGroup className="gap-3.5 md:gap-5">
+              <Field className="gap-2 md:gap-2.5">
                 <Label
                   htmlFor="share-to"
-                  className="text-lg font-medium text-zinc-300"
+                  className="text-sm font-medium text-zinc-300 md:text-lg"
                 >
                   Who is it for?
                 </Label>
@@ -215,14 +215,14 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                   }}
                   autoComplete="off"
                   autoFocus
-                  className="h-14 rounded-2xl border-white/15 bg-white/[0.04] px-5 text-xl text-white placeholder:text-zinc-500 transition-all focus-visible:border-amber-200/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-amber-200/15 md:text-xl dark:bg-white/[0.04]"
+                  className="h-11 rounded-xl border-white/15 bg-white/[0.04] px-4 text-base text-white placeholder:text-zinc-500 transition-all focus-visible:border-amber-200/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-amber-200/15 md:h-14 md:rounded-2xl md:px-5 md:text-xl dark:bg-white/[0.04]"
                 />
               </Field>
 
-              <Field className="gap-2.5">
+              <Field className="gap-2 md:gap-2.5">
                 <Label
                   htmlFor="share-greeting"
-                  className="text-lg font-medium text-zinc-300"
+                  className="text-sm font-medium text-zinc-300 md:text-lg"
                 >
                   Greeting style
                 </Label>
@@ -262,10 +262,10 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                     }}
                     onKeyDown={handleSearchKeyDown}
                     autoComplete="off"
-                    className="h-14 rounded-2xl border-white/15 bg-white/[0.04] pr-12 pl-5 text-xl text-white placeholder:text-zinc-500 transition-all focus-visible:border-amber-200/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-amber-200/15 md:text-xl dark:bg-white/[0.04]"
+                    className="h-11 rounded-xl border-white/15 bg-white/[0.04] pr-10 pl-4 text-base text-white placeholder:text-zinc-500 transition-all focus-visible:border-amber-200/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-amber-200/15 md:h-14 md:rounded-2xl md:pr-12 md:pl-5 md:text-xl dark:bg-white/[0.04]"
                   />
                   <ChevronDown
-                    className={`pointer-events-none absolute top-1/2 right-4 size-5 -translate-y-1/2 text-zinc-400 transition-transform ${
+                    className={`pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-zinc-400 transition-transform md:right-4 md:size-5 ${
                       dropdownOpen ? "rotate-180" : ""
                     }`}
                   />
@@ -274,10 +274,10 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                     <ul
                       id="greeting-options-list"
                       role="listbox"
-                      className="absolute z-50 mt-2 max-h-64 w-full overflow-y-auto rounded-2xl border border-white/15 bg-zinc-900/95 p-1.5 shadow-2xl backdrop-blur-xl [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                      className="absolute z-50 mt-2 max-h-48 w-full overflow-y-auto overscroll-contain rounded-xl border border-white/15 bg-zinc-900/95 p-1.5 shadow-2xl backdrop-blur-xl [scrollbar-width:none] [-ms-overflow-style:none] md:max-h-64 md:rounded-2xl [&::-webkit-scrollbar]:hidden"
                     >
                       {filteredGroups.length === 0 ? (
-                        <li className="px-4 py-3 text-base text-zinc-400">
+                        <li className="px-3 py-2 text-sm text-zinc-400 md:px-4 md:py-3 md:text-base">
                           No matching greetings
                         </li>
                       ) : (
@@ -287,7 +287,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                             role="presentation"
                             className={groupIndex > 0 ? "mt-1.5 border-t border-white/10 pt-1.5" : ""}
                           >
-                            <div className="px-3 py-1 text-xs font-semibold tracking-wider text-amber-200/75 uppercase">
+                            <div className="px-3 py-1 text-[11px] font-semibold tracking-wider text-amber-200/75 uppercase md:text-xs">
                               {group.category}
                             </div>
                             <ul role="group" aria-label={group.category}>
@@ -311,7 +311,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                                       shouldScrollRef.current = false
                                       setHighlightedIndex(index)
                                     }}
-                                    className={`flex cursor-pointer items-center justify-between rounded-xl px-4 py-2.5 text-lg transition-colors ${
+                                    className={`flex cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors md:rounded-xl md:px-4 md:py-2.5 md:text-lg ${
                                       isHighlighted
                                         ? "bg-white/10 text-white"
                                         : isSelected
@@ -321,7 +321,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                                   >
                                     <span>{option}</span>
                                     {isSelected && (
-                                      <Check className="size-4 shrink-0 text-amber-200" />
+                                      <Check className="size-3.5 shrink-0 text-amber-200 md:size-4" />
                                     )}
                                   </li>
                                 )
@@ -335,10 +335,10 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                 </div>
               </Field>
 
-              <Field className="gap-2.5">
+              <Field className="gap-2 md:gap-2.5">
                 <Label
                   htmlFor="share-from"
-                  className="text-lg font-medium text-zinc-300"
+                  className="text-sm font-medium text-zinc-300 md:text-lg"
                 >
                   Your name
                 </Label>
@@ -352,18 +352,18 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                     setCopied(false)
                   }}
                   autoComplete="off"
-                  className="h-14 rounded-2xl border-white/15 bg-white/[0.04] px-5 text-xl text-white placeholder:text-zinc-500 transition-all focus-visible:border-amber-200/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-amber-200/15 md:text-xl dark:bg-white/[0.04]"
+                  className="h-11 rounded-xl border-white/15 bg-white/[0.04] px-4 text-base text-white placeholder:text-zinc-500 transition-all focus-visible:border-amber-200/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-amber-200/15 md:h-14 md:rounded-2xl md:px-5 md:text-xl dark:bg-white/[0.04]"
                 />
               </Field>
             </FieldGroup>
 
             {normalizeSpaces(toName) && (
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 text-center">
-                <p className="text-2xl font-bold text-white">
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-center md:rounded-2xl md:px-5 md:py-4">
+                <p className="text-lg font-bold text-white md:text-2xl">
                   Merry Christmas, {normalizeSpaces(toName)}
                 </p>
                 {normalizeSpaces(fromName) && (
-                  <p className="mt-1 text-lg text-zinc-300">
+                  <p className="mt-1 text-sm text-zinc-300 md:text-lg">
                     {signOff} {normalizeSpaces(fromName)}
                   </p>
                 )}
@@ -373,7 +373,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
             <Button
               type="submit"
               disabled={!toName.trim()}
-              className="h-14 w-full cursor-pointer rounded-2xl bg-white text-xl font-bold text-black transition-all hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
+              className="h-11 w-full cursor-pointer rounded-xl bg-white text-base font-bold text-black transition-all hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40 md:h-14 md:rounded-2xl md:text-xl"
             >
               {copied ? "Copied Link!" : "Copy Share Link"}
             </Button>

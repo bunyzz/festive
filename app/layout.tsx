@@ -29,9 +29,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${comicRelief.variable} dark h-full bg-black antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${comicRelief.variable} dark md:h-full bg-black antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-black text-white">
+      <body className="min-h-svh md:min-h-full flex flex-col bg-black text-white">
         {children}
         <Footer />
       </body>
