@@ -23,6 +23,39 @@ function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
 }
 
+function subscribeVisualViewport(callback: () => void) {
+  const vv = window.visualViewport
+  if (!vv) return () => {}
+  vv.addEventListener("resize", callback)
+  vv.addEventListener("scroll", callback)
+  return () => {
+    vv.removeEventListener("resize", callback)
+    vv.removeEventListener("scroll", callback)
+  }
+}
+
+function getKeyboardBottomInsetSnapshot(): number {
+  const vv = window.visualViewport
+  if (!vv) return 0
+  if (Math.abs(vv.scale - 1) > 0.05) return 0
+  const occludedBottom = Math.round(
+    window.innerHeight - vv.height - vv.offsetTop
+  )
+  return occludedBottom > 100 ? occludedBottom : 0
+}
+
+function getKeyboardBottomInsetServerSnapshot(): number {
+  return 0
+}
+
+function useKeyboardBottomInset() {
+  return React.useSyncExternalStore(
+    subscribeVisualViewport,
+    getKeyboardBottomInsetSnapshot,
+    getKeyboardBottomInsetServerSnapshot
+  )
+}
+
 function DialogOverlay({
   className,
   ...props
@@ -31,7 +64,23 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-black/60 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function DialogViewport({
+  className,
+  ...props
+}: DialogPrimitive.Viewport.Props) {
+  return (
+    <DialogPrimitive.Viewport
+      data-slot="dialog-viewport"
+      className={cn(
+        "fixed inset-0 z-50 flex overflow-auto overscroll-contain p-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] desktop:p-6",
         className
       )}
       {...props}
@@ -47,35 +96,44 @@ function DialogContent({
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
 }) {
+  const keyboardInset = useKeyboardBottomInset()
+
   return (
     <DialogPortal>
       <DialogOverlay />
-      <DialogPrimitive.Popup
-        data-slot="dialog-content"
-        className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto overscroll-contain rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-          className
-        )}
-        {...props}
+      <DialogViewport
+        style={
+          keyboardInset > 0
+            ? { paddingBottom: `calc(${keyboardInset}px + 1rem)` }
+            : undefined
+        }
       >
-        {children}
-        {showCloseButton && (
-          <DialogPrimitive.Close
-            data-slot="dialog-close"
-            render={
-              <Button
-                variant="ghost"
-                className="absolute top-2 right-2"
-                size="icon-sm"
-              />
-            }
-          >
-            <XIcon
-            />
-            <span className="sr-only">Close</span>
-          </DialogPrimitive.Close>
-        )}
-      </DialogPrimitive.Popup>
+        <DialogPrimitive.Popup
+          data-slot="dialog-content"
+          className={cn(
+            "relative m-auto grid w-full max-w-[min(92vw,24rem)] gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            className
+          )}
+          {...props}
+        >
+          {children}
+          {showCloseButton && (
+            <DialogPrimitive.Close
+              data-slot="dialog-close"
+              render={
+                <Button
+                  variant="ghost"
+                  className="absolute top-2 right-2 z-10 size-11 cursor-pointer rounded-full text-zinc-300 hover:bg-white/10 hover:text-white"
+                  size="icon"
+                />
+              }
+            >
+              <XIcon className="size-5" aria-hidden="true" />
+              <span className="sr-only">Close</span>
+            </DialogPrimitive.Close>
+          )}
+        </DialogPrimitive.Popup>
+      </DialogViewport>
     </DialogPortal>
   )
 }
@@ -157,4 +215,5 @@ export {
   DialogPortal,
   DialogTitle,
   DialogTrigger,
+  DialogViewport,
 }

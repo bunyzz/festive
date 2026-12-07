@@ -1,17 +1,25 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-html,
-body {
-  overflow-x: clip; /* Prevent horizontal overflow without trapping mobile vertical scroll */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
-@media (min-width: 768px) {
-  html,
-  body {
-    overflow-y: hidden; /* Hide vertical scrollbar on desktop */
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
   }
 }
+
+html,
+body {
+  overflow-x: clip; /* Prevent horizontal overflow without trapping vertical scroll */
+}
+
 @custom-variant dark (&:is(.dark *));
+@custom-variant desktop (@media (min-width: 768px) and (min-height: 560px) and (hover: hover) and (pointer: fine));
 
 @theme inline {
   --color-background: var(--background);

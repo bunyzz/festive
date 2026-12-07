@@ -28,7 +28,11 @@ function notifyNameChange() {
 }
 
 function getNameSnapshot(): string {
-    return localStorage.getItem("name") ?? "";
+    try {
+        return localStorage.getItem("name") ?? "";
+    } catch {
+        return "";
+    }
 }
 
 function getNameServerSnapshot(): string | undefined {
@@ -111,9 +115,18 @@ function loadTreeFromPython(): Promise<string> {
 }
 export default function TreePage() {
     return (
-        <Suspense fallback={<p>
-            Loading
-        </p>}>
+        <Suspense
+            fallback={
+                <main
+                    id="main-content"
+                    className="flex-1 flex items-center justify-center bg-black text-zinc-300"
+                    role="status"
+                    aria-live="polite"
+                >
+                    <p className="text-lg">Loading your Christmas tree...</p>
+                </main>
+            }
+        >
             <TreeContent />
         </Suspense>
     );
@@ -144,12 +157,15 @@ function TreeContent() {
         }
     }, [hasUrlGreeting, storedName, router]);
 
+    const [retryCount, setRetryCount] = useState(0);
+
     useEffect(() => {
         let cancelled = false;
 
         loadTreeFromPython()
             .then((result) => {
                 if (!cancelled) {
+                    setError("");
                     setOutput(result);
                 }
             })
@@ -165,10 +181,19 @@ function TreeContent() {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [retryCount]);
+
+    function handleRetryTree() {
+        setError("");
+        setRetryCount((count) => count + 1);
+    }
 
     function handleNameSubmit(submittedName: string) {
-        localStorage.setItem("name", submittedName);
+        try {
+            localStorage.setItem("name", submittedName);
+        } catch {
+            // Ignore storage failures in restricted browser modes
+        }
         posthog.capture("name_submitted");
         notifyNameChange();
         const slug = encodeGreetingSlug(submittedName);
@@ -176,37 +201,86 @@ function TreeContent() {
     }
 
     function handleResetName() {
-        localStorage.removeItem("name");
+        try {
+            localStorage.removeItem("name");
+        } catch {
+            // Ignore storage failures in restricted browser modes
+        }
         posthog.capture("name_reset");
         notifyNameChange();
         router.push("/");
     }
 
+    function handleScrollToMessage() {
+        const target = document.getElementById("greeting-message");
+        if (!target) return;
+        const prefersReducedMotion = window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+        ).matches;
+        target.scrollIntoView({
+            behavior: prefersReducedMotion ? "auto" : "smooth",
+            block: "start",
+        });
+    }
+
     if (name === undefined) {
-        return <main className="flex-1 bg-black" />;
+        return <main id="main-content" className="flex-1 bg-black" />;
     }
 
     if (!name) {
         return (
-            <main className="flex-1 bg-black">
+            <main id="main-content" className="flex-1 bg-black">
                 <AskName open={true} onSubmit={handleNameSubmit} />
             </main>
         );
     }
 
     return (
-        <main className="flex-1 w-full flex flex-col md:flex-row items-center md:justify-center md:gap-16 md:p-8 bg-black">
+        <main
+            id="main-content"
+            className="flex-1 w-full flex flex-col desktop:flex-row items-center desktop:justify-center desktop:gap-16 desktop:px-8 desktop:py-16 bg-black"
+        >
             <FestiveOverlay key="festive-overlay" />
 
-            <section className="relative min-h-[100svh] w-full flex flex-col items-center justify-center px-4 pt-6 pb-20 md:static md:min-h-0 md:w-auto md:p-0 shrink-0">
+            <section
+                aria-label="Christmas tree"
+                className="relative min-h-[100svh] w-full flex flex-col items-center justify-center gap-4 px-4 pt-16 pb-20 desktop:static desktop:min-h-0 desktop:w-auto desktop:p-0 shrink-0"
+            >
                 {error && (
-                    <pre className="w-full max-w-2xl overflow-auto whitespace-pre-wrap rounded-lg bg-red-500/10 p-4 text-sm text-red-500">
-                        {error}
-                    </pre>
+                    <div
+                        role="alert"
+                        className="flex w-full max-w-md flex-col items-center gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-center text-sm text-red-300"
+                    >
+                        <p className="font-semibold text-red-200">
+                            Couldn&apos;t load the Christmas tree.
+                        </p>
+                        <pre className="w-full overflow-auto whitespace-pre-wrap break-words text-xs text-red-300/90">
+                            {error}
+                        </pre>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={handleRetryTree}
+                            className="min-h-11 cursor-pointer border-red-400/40 bg-red-500/15 px-4 text-red-100 hover:bg-red-500/25"
+                        >
+                            Try Again
+                        </Button>
+                    </div>
+                )}
+                {!output && !error && (
+                    <div
+                        role="status"
+                        aria-live="polite"
+                        className="flex w-[min(86vw,440px)] h-[clamp(180px,54svh,440px)] desktop:w-[min(44vw,520px)] desktop:h-[clamp(340px,62vh,560px)] items-center justify-center text-zinc-400"
+                    >
+                        <span className="text-base desktop:text-lg">
+                            Decorating your tree...
+                        </span>
+                    </div>
                 )}
                 {output && (
                     <iframe
-                        title="Python Rich output"
+                        title="Decorated ASCII Christmas tree"
                         sandbox=""
                         srcDoc={`
                             <style>
@@ -233,30 +307,35 @@ function TreeContent() {
                             </style>
                             ${output}
                         `}
-                        className="w-[78vw] h-[58svh] min-h-[320px] md:w-[44vw] md:max-w-[520px] md:h-[62vh] md:min-h-[380px] rounded-lg bg-transparent pointer-events-none"
+                        className="w-[min(86vw,440px)] h-[clamp(180px,54svh,440px)] desktop:w-[min(44vw,520px)] desktop:h-[clamp(340px,62vh,560px)] rounded-lg bg-transparent pointer-events-none"
                     />
                 )}
-                <div
-                    aria-hidden="true"
-                    className="md:hidden absolute bottom-20 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-zinc-300 animate-bounce pointer-events-none"
+                <button
+                    type="button"
+                    onClick={handleScrollToMessage}
+                    className="desktop:hidden mt-2 inline-flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-4 py-2 text-zinc-200 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60 motion-safe:animate-bounce"
                 >
-                    <span className="text-lg font-medium tracking-wide whitespace-nowrap">
+                    <span className="text-base font-medium tracking-wide whitespace-nowrap">
                         Scroll for message
                     </span>
-                    <ChevronDown className="size-6" />
-                </div>
+                    <ChevronDown className="size-5" aria-hidden="true" />
+                </button>
             </section>
 
-            <section className="min-h-[55svh] w-full flex flex-col items-center justify-center md:items-start md:min-h-0 md:w-auto gap-4 text-center md:text-left max-w-xl px-6 py-12 pb-28 md:p-0">
+            <section
+                id="greeting-message"
+                aria-label="Greeting message"
+                className="min-h-[55svh] w-full flex flex-col items-center justify-center desktop:items-start desktop:min-h-0 desktop:w-auto gap-4 text-center desktop:text-left max-w-xl px-6 py-10 pb-24 desktop:p-0"
+            >
                 <h1
-                    className="text-5xl md:text-7xl font-bold leading-tight"
+                    className="max-w-full break-words text-4xl sm:text-5xl desktop:text-7xl font-bold leading-tight"
                     style={{ fontFamily: '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive' }}
                 >
                     Merry Christmas, {name}
                 </h1>
                 {from && (
                     <p
-                        className="text-3xl md:text-5xl font-bold text-zinc-300"
+                        className="max-w-full break-words text-2xl sm:text-3xl desktop:text-5xl font-bold text-zinc-300"
                         style={{ fontFamily: '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive' }}
                     >
                         {signOff || "From"} {from}
@@ -264,12 +343,16 @@ function TreeContent() {
                 )}
             </section>
 
-            <div className="fixed bottom-4 right-4 z-50 flex items-center gap-3 origin-bottom-right scale-80 md:bottom-6 md:right-6 md:scale-100">
+            <div
+                role="region"
+                aria-label="Greeting actions"
+                className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-[calc(1rem+env(safe-area-inset-right))] z-40 flex items-center gap-2.5 desktop:bottom-6 desktop:right-6 desktop:gap-3"
+            >
                 <ShareGreeting defaultFrom={storedName || name} />
                 <Button
                     variant="outline"
                     onClick={handleResetName}
-                    className="cursor-pointer"
+                    className="relative h-9 cursor-pointer border-white/20 bg-zinc-950/85 px-3 text-xs font-semibold text-white shadow-lg backdrop-blur-md hover:bg-zinc-900 before:absolute before:-inset-x-0.5 before:-inset-y-1.5 before:content-[''] desktop:h-9 desktop:px-3.5 desktop:text-sm"
                 >
                     Reset Name
                 </Button>

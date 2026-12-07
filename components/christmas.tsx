@@ -43,7 +43,11 @@ const SKY_SPARKLES = [
 
 function subscribeViewportWidth(callback: () => void) {
   window.addEventListener("resize", callback);
-  return () => window.removeEventListener("resize", callback);
+  window.addEventListener("orientationchange", callback);
+  return () => {
+    window.removeEventListener("resize", callback);
+    window.removeEventListener("orientationchange", callback);
+  };
 }
 
 function getViewportWidthSnapshot(): number {
@@ -563,6 +567,11 @@ export function FestiveOverlay() {
     if (!body) return;
     e.preventDefault();
     e.stopPropagation();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore pointer capture errors on unsupported devices
+    }
 
     const relX = e.clientX - body.anchorX;
     const relY = e.clientY - body.anchorY;
@@ -674,8 +683,10 @@ export function FestiveOverlay() {
     if (prefersReducedMotion) {
       drawFrame();
       window.addEventListener("resize", resize);
+      window.addEventListener("orientationchange", resize);
       return () => {
         window.removeEventListener("resize", resize);
+        window.removeEventListener("orientationchange", resize);
       };
     }
 
@@ -724,12 +735,14 @@ export function FestiveOverlay() {
 
     animId = window.requestAnimationFrame(render);
     window.addEventListener("resize", resize);
+    window.addEventListener("orientationchange", resize);
     window.addEventListener("mousemove", onMouseMove, { passive: true });
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
       window.cancelAnimationFrame(animId);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("orientationchange", resize);
       window.removeEventListener("mousemove", onMouseMove);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
@@ -741,7 +754,7 @@ export function FestiveOverlay() {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.65, ease: "easeOut" }}
-      className="pointer-events-none fixed inset-0 z-40 overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-30 overflow-hidden"
     >
       {/* Cozy winter ambient glow: warm candlelight top */}
       <div
@@ -796,6 +809,7 @@ export function FestiveOverlay() {
 
       {/* Evergreen Garland, Holly Pins, Physics-Driven Draggable Ornaments & Vintage C9 Lights */}
       <svg
+        aria-hidden="true"
         width={viewportWidth}
         height={SVG_HEIGHT}
         viewBox={`0 0 ${viewportWidth} ${SVG_HEIGHT}`}

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Comic_Relief, Geist, Geist_Mono } from "next/font/google";
 import { Footer } from "@/components/footer";
 import "./globals.css";
@@ -25,13 +25,27 @@ export const metadata: Metadata = {
   description: "A personalized Christmas tree greeting.",
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#000000",
+  colorScheme: "dark",
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${comicRelief.variable} dark md:h-full bg-black antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${comicRelief.variable} dark bg-black antialiased`}
     >
-      <body className="min-h-svh md:min-h-full flex flex-col bg-black text-white">
+      <body className="min-h-dvh flex flex-col bg-black text-white">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-black focus:outline-none focus:ring-2 focus:ring-amber-300"
+        >
+          Skip to main content
+        </a>
         {children}
         <Footer />
       </body>
