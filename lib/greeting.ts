@@ -1,10 +1,26 @@
 export const GREETING_SIGNOFFS = [
   "Love from",
   "From",
+  "With love from",
+  "Lots of love from",
   "Warm wishes from",
   "Best wishes from",
-  "Ho ho ho, from",
+  "Warmest wishes from",
+  "Season's greetings from",
+  "Happy Holidays from",
+  "Merry wishes from",
+  "Joyful wishes from",
+  "Festive cheer from",
   "Cheers from",
+  "Ho ho ho, from",
+  "Snowy hugs from",
+  "Big hugs from",
+  "Thinking of you, from",
+  "Sending cheer from",
+  "Peace & joy from",
+  "All the best from",
+  "Your friend,",
+  "Your Secret Santa,",
 ] as const;
 
 export type DecodedGreeting = {
