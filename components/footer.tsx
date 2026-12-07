@@ -99,20 +99,6 @@ export function Footer() {
 
           <form onSubmit={handleSubmit} className="relative grid gap-4 desktop:gap-5">
             <DialogHeader className="gap-1.5 pr-10 desktop:gap-2">
-              <div
-                className={`mb-1 inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1 font-sans text-xs font-medium ${
-                  feedbackType === "bug"
-                    ? "border-rose-300/25 bg-rose-400/10 text-rose-200"
-                    : "border-amber-200/25 bg-amber-200/10 text-amber-200"
-                }`}
-              >
-                {feedbackType === "bug" ? (
-                  <Bug className="size-3.5" aria-hidden="true" />
-                ) : (
-                  <Lightbulb className="size-3.5" aria-hidden="true" />
-                )}
-                <span>{feedbackType === "bug" ? "Issue Report" : "Feature Idea"}</span>
-              </div>
               <DialogTitle
                 className="text-2xl font-bold tracking-tight text-white desktop:text-4xl"
                 style={{

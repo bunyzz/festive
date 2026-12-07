@@ -44,8 +44,6 @@ type ShareGreetingProps = {
   defaultFrom: string
 }
 
-const ALL_CATEGORY = "All"
-
 function subscribeNoop() {
   return () => {}
 }
@@ -95,7 +93,6 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     defaultFrom.slice(0, MAX_NAME_LENGTH)
   )
   const [signOff, setSignOff] = useState<string>(GREETING_SIGNOFFS[0])
-  const [activeCategory, setActiveCategory] = useState<string>(ALL_CATEGORY)
   const [searchQuery, setSearchQuery] = useState("")
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [highlightedIndex, setHighlightedIndex] = useState(0)
@@ -122,31 +119,26 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     const query = searchQuery.trim().toLowerCase()
     let runningIndex = 0
 
-    return GREETING_SIGNOFF_CATEGORIES.filter(
-      (group) =>
-        activeCategory === ALL_CATEGORY || group.category === activeCategory
-    )
-      .map((group) => {
-        const categoryMatches =
-          query.length > 0 && group.category.toLowerCase().includes(query)
-        const matchingOptions = categoryMatches
-          ? group.options
-          : group.options.filter((option) =>
-              option.toLowerCase().includes(query)
-            )
+    return GREETING_SIGNOFF_CATEGORIES.map((group) => {
+      const categoryMatches =
+        query.length > 0 && group.category.toLowerCase().includes(query)
+      const matchingOptions = categoryMatches
+        ? group.options
+        : group.options.filter((option) =>
+            option.toLowerCase().includes(query)
+          )
 
-        const items = matchingOptions.map((option) => ({
-          option,
-          index: runningIndex++,
-        }))
+      const items = matchingOptions.map((option) => ({
+        option,
+        index: runningIndex++,
+      }))
 
-        return {
-          category: group.category,
-          items,
-        }
-      })
-      .filter((group) => group.items.length > 0)
-  }, [searchQuery, activeCategory])
+      return {
+        category: group.category,
+        items,
+      }
+    }).filter((group) => group.items.length > 0)
+  }, [searchQuery])
 
   const filteredSignOffs = useMemo(
     () =>
@@ -193,7 +185,6 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
 
   function handleOpen() {
     setFromName(defaultFrom.slice(0, MAX_NAME_LENGTH))
-    setActiveCategory(ALL_CATEGORY)
     setSearchQuery("")
     setDropdownOpen(false)
     setCopied(false)
@@ -220,32 +211,11 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     setFallbackUrl("")
   }
 
-  function handleCategoryClick(category: string) {
-    setActiveCategory(category)
-    setSearchQuery("")
-    setCopied(false)
-    setFallbackUrl("")
-    if (category !== ALL_CATEGORY) {
-      const group = GREETING_SIGNOFF_CATEGORIES.find(
-        (g) => g.category === category
-      )
-      if (group && !group.options.includes(signOff)) {
-        setSignOff(group.options[0])
-      }
-      shouldScrollRef.current = true
-      setHighlightedIndex(0)
-      setDropdownOpen(true)
-    }
-  }
-
   function handleRandomizeSignOff() {
-    const pool =
-      activeCategory === ALL_CATEGORY
-        ? GREETING_SIGNOFFS
-        : (GREETING_SIGNOFF_CATEGORIES.find(
-            (g) => g.category === activeCategory
-          )?.options ?? GREETING_SIGNOFFS)
-    const candidates = pool.length > 1 ? pool.filter((o) => o !== signOff) : pool
+    const candidates =
+      GREETING_SIGNOFFS.length > 1
+        ? GREETING_SIGNOFFS.filter((o) => o !== signOff)
+        : GREETING_SIGNOFFS
     const picked = candidates[Math.floor(Math.random() * candidates.length)]
     if (picked) {
       selectSignOff(picked)
@@ -371,11 +341,6 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     }
   }
 
-  const categoryNames = [
-    ALL_CATEGORY,
-    ...GREETING_SIGNOFF_CATEGORIES.map((g) => g.category),
-  ]
-
   return (
     <>
       <Button
@@ -401,10 +366,6 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
 
           <form onSubmit={handleCopy} className="relative grid gap-4 desktop:gap-5">
             <DialogHeader className="gap-1.5 pr-10 desktop:gap-2">
-              <div className="mb-1 inline-flex w-fit items-center gap-2 rounded-full border border-amber-200/20 bg-amber-200/10 px-3 py-1 text-xs font-medium text-amber-200">
-                <Gift className="size-3.5" aria-hidden="true" />
-                <span>Send a Greeting</span>
-              </div>
               <DialogTitle
                 className="text-2xl font-bold tracking-tight text-white desktop:text-4xl"
                 style={{ fontFamily: '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive' }}
@@ -495,32 +456,6 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                     <Shuffle className="size-3" aria-hidden="true" />
                     <span>Surprise me</span>
                   </button>
-                </div>
-
-                {/* Quick mood category pills */}
-                <div
-                  role="group"
-                  aria-label="Filter greeting style by mood"
-                  className="flex flex-wrap gap-1.5"
-                >
-                  {categoryNames.map((category) => {
-                    const isActive = activeCategory === category
-                    return (
-                      <button
-                        key={category}
-                        type="button"
-                        aria-pressed={isActive}
-                        onClick={() => handleCategoryClick(category)}
-                        className={`min-h-8 cursor-pointer rounded-full border px-3 py-1 font-sans text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60 ${
-                          isActive
-                            ? "border-amber-200/50 bg-amber-200/15 text-amber-100"
-                            : "border-white/10 bg-white/[0.03] text-zinc-400 hover:border-white/20 hover:bg-white/[0.07] hover:text-zinc-200"
-                        }`}
-                      >
-                        {category}
-                      </button>
-                    )
-                  })}
                 </div>
 
                 <div

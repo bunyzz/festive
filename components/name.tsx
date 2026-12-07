@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowRight, Sparkles, User } from "lucide-react"
+import { ArrowRight, User } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -66,10 +66,6 @@ export function AskName({ open, onSubmit }: AskNameProps) {
 
         <form onSubmit={handleSubmit} className="relative grid gap-5 desktop:gap-6">
           <DialogHeader className="gap-2 desktop:gap-2.5">
-            <div className="mb-1 inline-flex w-fit items-center gap-2 rounded-full border border-amber-200/20 bg-amber-200/10 px-3 py-1 text-xs font-medium text-amber-200">
-              <Sparkles className="size-3.5" aria-hidden="true" />
-              <span>Personalized Tree</span>
-            </div>
             <DialogTitle
               className="text-2xl font-bold tracking-tight text-white desktop:text-4xl"
               style={{ fontFamily: '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive' }}
