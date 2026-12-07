@@ -67,7 +67,7 @@ export function AskName({ open, onSubmit }: AskNameProps) {
               <Input
                 id="name-1"
                 name="name"
-                placeholder="e.g. Alex"
+                placeholder="e.g. Greggory heffley"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 autoComplete="off"

@@ -15,7 +15,6 @@
     "framer-motion": "^15.0.1",
     "lucide-react": "^1.88.0",
     "next": "16.5.0",
-    "pyodide": "^314.0.8",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "shadcn": "^4.24.1",

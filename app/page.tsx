@@ -4,7 +4,6 @@
 
 import { useState, useEffect, useSyncExternalStore, Suspense } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import type { PyodideInterface } from "pyodide";
 import { AskName } from "@/components/name";
 import { ShareGreeting } from "@/components/share";
 import { FestiveOverlay } from "@/components/christmas";
@@ -34,8 +33,8 @@ function getNameServerSnapshot(): string | undefined {
     return undefined;
 }
 
-const PYODIDE_URL =
-    "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/";
+const MICROPYTHON_WASM_URL =
+    "https://cdn.jsdelivr.net/npm/@micropython/micropython-webassembly-pyscript@1.29.0-6/micropython.wasm";
 
 const PYTHON_CODE = `
 import random
@@ -79,16 +78,21 @@ function loadTreeFromPython(): Promise<string> {
 
     if (!treePromise) {
         treePromise = (async () => {
-            const { loadPyodide } = await import(
+            const { loadMicroPython } = (await import(
                 /* webpackIgnore: true */
-                "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.mjs"
-            );
+                // @ts-expect-error Remote ESM module loaded at runtime from CDN
+                "https://cdn.jsdelivr.net/npm/@micropython/micropython-webassembly-pyscript@1.29.0-6/micropython.mjs"
+            )) as {
+                loadMicroPython: (options?: { url?: string }) => Promise<{
+                    runPython: (code: string) => unknown;
+                }>;
+            };
 
-            const pyodide: PyodideInterface = await loadPyodide({
-                indexURL: PYODIDE_URL,
+            const mpy = await loadMicroPython({
+                url: MICROPYTHON_WASM_URL,
             });
 
-            const result = String(await pyodide.runPythonAsync(PYTHON_CODE));
+            const result = String(mpy.runPython(PYTHON_CODE));
             cachedTreeOutput = result;
             return result;
         })().catch((err) => {
