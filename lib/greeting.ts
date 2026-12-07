@@ -92,14 +92,6 @@ export type DecodedGreeting = {
 
 export const MAX_NAME_LENGTH = 96;
 
-export function sanitizeEnglishText(value: string): string {
-  return value.replace(/[^A-Za-z0-9 '.,&-]/g, "");
-}
-
-export function sanitizeNameInput(value: string): string {
-  return sanitizeEnglishText(value).slice(0, MAX_NAME_LENGTH);
-}
-
 export function normalizeSpaces(value: string): string {
   return value.trim().replace(/\s+/g, " ");
 }

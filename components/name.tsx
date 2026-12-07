@@ -75,7 +75,7 @@ export function AskName({ open, onSubmit }: AskNameProps) {
                 placeholder="e.g. Greggory heffley"
                 value={name}
                 maxLength={MAX_NAME_LENGTH}
-                onChange={(e) => setName(sanitizeNameInput(e.target.value))}
+                onChange={(e) => setName(e.target.value)}
                 autoComplete="off"
                 autoFocus
                 className="h-16 rounded-2xl border-white/15 bg-white/[0.04] px-5 text-2xl text-white placeholder:text-zinc-500 transition-all focus-visible:border-amber-200/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-amber-200/15 md:text-2xl dark:bg-white/[0.04]"
