@@ -65,7 +65,7 @@ for i in range(1, 14):
 for _ in range(3):
     lines.append(" " * 7 + '<span style="color:#8B4513;font-weight:bold">' + "*" * 11 + "</span>")
 
-'<pre style="font-family:Menlo,Consolas,monospace"><code>' + "\\n".join(lines) + "</code></pre>"
+tree_html = '<pre style="font-family:Menlo,Consolas,monospace"><code>' + "\\n".join(lines) + "</code></pre>"
 `;
 
 let cachedTreeOutput: string | null = null;
@@ -85,6 +85,9 @@ function loadTreeFromPython(): Promise<string> {
             )) as {
                 loadMicroPython: (options?: { url?: string }) => Promise<{
                     runPython: (code: string) => unknown;
+                    globals: {
+                        get: (key: string) => unknown;
+                    };
                 }>;
             };
 
@@ -92,7 +95,8 @@ function loadTreeFromPython(): Promise<string> {
                 url: MICROPYTHON_WASM_URL,
             });
 
-            const result = String(mpy.runPython(PYTHON_CODE));
+            mpy.runPython(PYTHON_CODE);
+            const result = String(mpy.globals.get("tree_html") ?? "");
             cachedTreeOutput = result;
             return result;
         })().catch((err) => {
