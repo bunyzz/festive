@@ -332,7 +332,7 @@ function TreeContent() {
             <section
                 id="greeting-message"
                 aria-label="Greeting message"
-                className="relative z-20 min-h-[55svh] [@media(max-height:560px)]:min-h-[45svh] w-full flex flex-col items-center justify-center desktop:items-start desktop:min-h-0 desktop:w-auto gap-4 text-center desktop:text-left max-w-xl px-6 py-10 pb-20 desktop:p-0"
+                className="relative z-20 min-h-[55svh] [@media(max-height:560px)]:min-h-[45svh] w-full flex flex-col items-center justify-center desktop:items-start desktop:min-h-0 desktop:w-auto gap-4 text-center desktop:text-left max-w-xl px-6 py-12 desktop:p-0"
             >
                 <h1
                     className="max-w-full break-words text-4xl sm:text-5xl desktop:text-7xl font-bold leading-tight"
@@ -348,22 +348,22 @@ function TreeContent() {
                         {signOff || "From"} {from}
                     </p>
                 )}
-            </section>
 
-            <div
-                role="region"
-                aria-label="Greeting actions"
-                className="fixed bottom-4 right-4 z-40 flex items-center gap-2.5 desktop:bottom-6 desktop:right-6 desktop:gap-3"
-            >
-                <ShareGreeting defaultFrom={storedName || name} />
-                <Button
-                    variant="outline"
-                    onClick={handleResetName}
-                    className="relative h-9 cursor-pointer border-white/20 bg-zinc-950/85 px-3 text-xs font-semibold text-white shadow-lg backdrop-blur-md hover:bg-zinc-900 before:absolute before:-inset-x-0.5 before:-inset-y-1.5 before:content-[''] desktop:h-9 desktop:px-3.5 desktop:text-sm"
+                <div
+                    role="region"
+                    aria-label="Greeting actions"
+                    className="mt-4 flex flex-wrap items-center justify-center gap-3 desktop:mt-6 desktop:justify-start"
                 >
-                    Reset Name
-                </Button>
-            </div>
+                    <ShareGreeting defaultFrom={storedName || name} />
+                    <Button
+                        variant="outline"
+                        onClick={handleResetName}
+                        className="min-h-11 cursor-pointer border-white/20 bg-zinc-950/85 px-4 text-sm font-semibold text-white hover:bg-zinc-900"
+                    >
+                        Reset Name
+                    </Button>
+                </div>
+            </section>
         </main>
     );
 }

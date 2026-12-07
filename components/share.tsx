@@ -316,7 +316,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     <>
       <Button
         onClick={handleOpen}
-        className="relative h-9 cursor-pointer bg-white px-3 text-xs font-semibold text-black shadow-lg hover:bg-zinc-200 before:absolute before:-inset-x-0.5 before:-inset-y-1.5 before:content-[''] desktop:h-9 desktop:px-3.5 desktop:text-sm"
+        className="min-h-11 cursor-pointer bg-white px-5 text-sm font-semibold text-black hover:bg-zinc-200"
       >
         Share
       </Button>
