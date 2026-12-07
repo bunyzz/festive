@@ -1,6 +1,13 @@
 "use client"
 
-import { useState, type FormEvent, type KeyboardEvent } from "react"
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react"
 import { Check, ChevronDown } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -13,7 +20,11 @@ import {
 import { Field, FieldGroup } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { encodeGreetingSlug, GREETING_SIGNOFFS } from "@/lib/greeting"
+import {
+  encodeGreetingSlug,
+  GREETING_SIGNOFFS,
+  GREETING_SIGNOFF_CATEGORIES,
+} from "@/lib/greeting"
 
 type ShareGreetingProps = {
   defaultFrom: string
@@ -28,10 +39,45 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [highlightedIndex, setHighlightedIndex] = useState(0)
   const [copied, setCopied] = useState(false)
+  const optionRefs = useRef<(HTMLLIElement | null)[]>([])
+  const shouldScrollRef = useRef(false)
 
-  const filteredSignOffs = GREETING_SIGNOFFS.filter((option) =>
-    option.toLowerCase().includes(searchQuery.trim().toLowerCase())
+  const filteredGroups = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase()
+    let runningIndex = 0
+
+    return GREETING_SIGNOFF_CATEGORIES.map((group) => {
+      const categoryMatches =
+        query.length > 0 && group.category.toLowerCase().includes(query)
+      const matchingOptions = categoryMatches
+        ? group.options
+        : group.options.filter((option) =>
+            option.toLowerCase().includes(query)
+          )
+
+      const items = matchingOptions.map((option) => ({
+        option,
+        index: runningIndex++,
+      }))
+
+      return {
+        category: group.category,
+        items,
+      }
+    }).filter((group) => group.items.length > 0)
+  }, [searchQuery])
+
+  const filteredSignOffs = useMemo(
+    () =>
+      filteredGroups.flatMap((group) => group.items.map((item) => item.option)),
+    [filteredGroups]
   )
+
+  useEffect(() => {
+    if (!dropdownOpen || !shouldScrollRef.current) return
+    const el = optionRefs.current[highlightedIndex]
+    el?.scrollIntoView({ block: "nearest" })
+  }, [highlightedIndex, dropdownOpen, filteredSignOffs.length])
 
   function handleOpen() {
     setFromName(defaultFrom)
@@ -51,8 +97,10 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
   function handleSearchKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (!dropdownOpen && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
       e.preventDefault()
+      const currentIdx = Math.max(0, filteredSignOffs.indexOf(signOff))
+      shouldScrollRef.current = true
       setDropdownOpen(true)
-      setHighlightedIndex(0)
+      setHighlightedIndex(currentIdx)
       return
     }
 
@@ -61,11 +109,13 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     if (e.key === "ArrowDown") {
       e.preventDefault()
       if (filteredSignOffs.length > 0) {
+        shouldScrollRef.current = true
         setHighlightedIndex((prev) => (prev + 1) % filteredSignOffs.length)
       }
     } else if (e.key === "ArrowUp") {
       e.preventDefault()
       if (filteredSignOffs.length > 0) {
+        shouldScrollRef.current = true
         setHighlightedIndex(
           (prev) => (prev - 1 + filteredSignOffs.length) % filteredSignOffs.length
         )
@@ -171,18 +221,29 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                     aria-expanded={dropdownOpen}
                     aria-controls="greeting-options-list"
                     aria-autocomplete="list"
-                    placeholder="Type to search greetings..."
+                    aria-activedescendant={
+                      dropdownOpen && filteredSignOffs[highlightedIndex]
+                        ? `greeting-option-${highlightedIndex}`
+                        : undefined
+                    }
+                    placeholder="Search greetings or categories (e.g. funny, rude)..."
                     value={dropdownOpen ? searchQuery : signOff}
                     onFocus={() => {
+                      const currentIdx = Math.max(
+                        0,
+                        GREETING_SIGNOFFS.indexOf(signOff)
+                      )
+                      shouldScrollRef.current = true
                       setDropdownOpen(true)
                       setSearchQuery("")
-                      setHighlightedIndex(0)
+                      setHighlightedIndex(currentIdx)
                     }}
                     onBlur={() => {
                       setDropdownOpen(false)
                       setSearchQuery("")
                     }}
                     onChange={(e) => {
+                      shouldScrollRef.current = true
                       setSearchQuery(e.target.value)
                       setDropdownOpen(true)
                       setHighlightedIndex(0)
@@ -201,41 +262,61 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                     <ul
                       id="greeting-options-list"
                       role="listbox"
-                      className="absolute z-50 mt-2 max-h-56 w-full overflow-y-auto rounded-2xl border border-white/15 bg-zinc-900/95 p-1.5 shadow-2xl backdrop-blur-xl [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                      className="absolute z-50 mt-2 max-h-64 w-full overflow-y-auto rounded-2xl border border-white/15 bg-zinc-900/95 p-1.5 shadow-2xl backdrop-blur-xl [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                     >
-                      {filteredSignOffs.length === 0 ? (
+                      {filteredGroups.length === 0 ? (
                         <li className="px-4 py-3 text-base text-zinc-400">
                           No matching greetings
                         </li>
                       ) : (
-                        filteredSignOffs.map((option, index) => {
-                          const isSelected = option === signOff
-                          const isHighlighted = index === highlightedIndex
-                          return (
-                            <li
-                              key={option}
-                              role="option"
-                              aria-selected={isSelected}
-                              onMouseDown={(e) => {
-                                e.preventDefault()
-                                selectSignOff(option)
-                              }}
-                              onMouseEnter={() => setHighlightedIndex(index)}
-                              className={`flex cursor-pointer items-center justify-between rounded-xl px-4 py-2.5 text-lg transition-colors ${
-                                isHighlighted
-                                  ? "bg-white/10 text-white"
-                                  : isSelected
-                                    ? "text-amber-200"
-                                    : "text-zinc-300"
-                              }`}
-                            >
-                              <span>{option}</span>
-                              {isSelected && (
-                                <Check className="size-4 text-amber-200" />
-                              )}
-                            </li>
-                          )
-                        })
+                        filteredGroups.map((group, groupIndex) => (
+                          <li
+                            key={group.category}
+                            role="presentation"
+                            className={groupIndex > 0 ? "mt-1.5 border-t border-white/10 pt-1.5" : ""}
+                          >
+                            <div className="px-3 py-1 text-xs font-semibold tracking-wider text-amber-200/75 uppercase">
+                              {group.category}
+                            </div>
+                            <ul role="group" aria-label={group.category}>
+                              {group.items.map(({ option, index }) => {
+                                const isSelected = option === signOff
+                                const isHighlighted = index === highlightedIndex
+                                return (
+                                  <li
+                                    key={option}
+                                    id={`greeting-option-${index}`}
+                                    ref={(el) => {
+                                      optionRefs.current[index] = el
+                                    }}
+                                    role="option"
+                                    aria-selected={isSelected}
+                                    onMouseDown={(e) => {
+                                      e.preventDefault()
+                                      selectSignOff(option)
+                                    }}
+                                    onMouseEnter={() => {
+                                      shouldScrollRef.current = false
+                                      setHighlightedIndex(index)
+                                    }}
+                                    className={`flex cursor-pointer items-center justify-between rounded-xl px-4 py-2.5 text-lg transition-colors ${
+                                      isHighlighted
+                                        ? "bg-white/10 text-white"
+                                        : isSelected
+                                          ? "text-amber-200"
+                                          : "text-zinc-300"
+                                    }`}
+                                  >
+                                    <span>{option}</span>
+                                    {isSelected && (
+                                      <Check className="size-4 shrink-0 text-amber-200" />
+                                    )}
+                                  </li>
+                                )
+                              })}
+                            </ul>
+                          </li>
+                        ))
                       )}
                     </ul>
                   )}

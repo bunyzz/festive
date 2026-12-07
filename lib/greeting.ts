@@ -1,27 +1,87 @@
-export const GREETING_SIGNOFFS = [
-  "Love from",
-  "From",
-  "With love from",
-  "Lots of love from",
-  "Warm wishes from",
-  "Best wishes from",
-  "Warmest wishes from",
-  "Season's greetings from",
-  "Happy Holidays from",
-  "Merry wishes from",
-  "Joyful wishes from",
-  "Festive cheer from",
-  "Cheers from",
-  "Ho ho ho, from",
-  "Snowy hugs from",
-  "Big hugs from",
-  "Thinking of you, from",
-  "Sending cheer from",
-  "Peace & joy from",
-  "All the best from",
-  "Your friend,",
-  "Your Secret Santa,",
+export type GreetingCategory = {
+  category: string;
+  options: readonly string[];
+};
+
+export const GREETING_SIGNOFF_CATEGORIES: readonly GreetingCategory[] = [
+  {
+    category: "Classic",
+    options: [
+      "From",
+      "Warm wishes from",
+      "Best wishes from",
+      "Warmest wishes from",
+      "Season's greetings from",
+      "Happy Holidays from",
+      "All the best from",
+      "Peace & joy from",
+    ],
+  },
+  {
+    category: "Sweet",
+    options: [
+      "Love from",
+      "With love from",
+      "Lots of love from",
+      "Big hugs from",
+      "Snowy hugs from",
+      "Thinking of you, from",
+      "Your friend,",
+    ],
+  },
+  {
+    category: "Festive",
+    options: [
+      "Merry wishes from",
+      "Joyful wishes from",
+      "Festive cheer from",
+      "Cheers from",
+      "Ho ho ho, from",
+      "Sending cheer from",
+      "Your Secret Santa,",
+    ],
+  },
+  {
+    category: "Funny",
+    options: [
+      "Sent instead of an actual gift, from",
+      "I didn't buy you a present, love",
+      "Regifted with love from",
+      "Please pretend this is expensive, from",
+      "Your favourite problem,",
+      "Powered by mince pies,",
+      "Currently hiding from family,",
+      "Officially on the naughty list,",
+      "Santa's least favourite helper,",
+      "Still waiting on my gift from you,",
+      "No coal this year, from",
+      "Festively unhinged,",
+      "Sleighing it, from",
+      "100% recycled Christmas spirit, from",
+      "Sent from the snack table, by",
+    ],
+  },
+  {
+    category: "Rude",
+    options: [
+      "Bah humbug, from",
+      "I only sent this because I had to,",
+      "Don't get used to this, from",
+      "You're lucky you even got a link, from",
+      "Reluctantly from",
+      "Barely tolerating you this holiday,",
+      "Enjoy your lump of coal, from",
+      "Merry whatever, from",
+      "Zero effort, maximum vibes, from",
+      "Still not buying you a present,",
+      "Grudgingly yours,",
+      "Do not reply to this, from",
+    ],
+  },
 ] as const;
+
+export const GREETING_SIGNOFFS: readonly string[] =
+  GREETING_SIGNOFF_CATEGORIES.flatMap((group) => group.options);
 
 export type DecodedGreeting = {
   datetime: string;
