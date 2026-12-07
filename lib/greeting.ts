@@ -102,11 +102,11 @@ export function encodeGreetingSlug(
   signOff = "From",
   date = new Date()
 ): string {
-  const trimmedName = normalizeSpaces(sanitizeEnglishText(name)).slice(
+  const trimmedName = normalizeSpaces(name).slice(
     0,
     MAX_NAME_LENGTH
   );
-  const trimmedFrom = normalizeSpaces(sanitizeEnglishText(from)).slice(
+  const trimmedFrom = normalizeSpaces(from).slice(
     0,
     MAX_NAME_LENGTH
   );
