@@ -1,5 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { Resend } from "resend";
+import { getPostHogServer } from "@/lib/posthog-server";
+import { flushPostHogLogs, logToPostHog } from "@/lib/posthog-logs";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -130,6 +132,11 @@ export async function POST(request: Request) {
 
   if (maxRemainingMs > 0) {
     const retryAfterSeconds = Math.ceil(maxRemainingMs / 1000);
+    logToPostHog("warn", "Greeting email rate limited", {
+      endpoint: "/api/send-greeting",
+      retry_after_seconds: retryAfterSeconds,
+    });
+    after(flushPostHogLogs);
     const rateLimitedResponse = NextResponse.json(
       {
         error: `You can only send 1 email per minute. Please wait ${retryAfterSeconds}s.`,
@@ -230,6 +237,11 @@ export async function POST(request: Request) {
     });
 
     if (error) {
+      logToPostHog("error", "Greeting email provider returned an error", {
+        endpoint: "/api/send-greeting",
+        status: 502,
+      });
+      after(flushPostHogLogs);
       return NextResponse.json(
         { error: error.message || "Failed to send email." },
         { status: 502 }
@@ -239,6 +251,26 @@ export async function POST(request: Request) {
     const expiresAt = Date.now() + RATE_LIMIT_WINDOW_MS;
     for (const key of limitKeys) {
       rateLimitStore.set(key, expiresAt);
+    }
+
+    logToPostHog("info", "Greeting email sent", {
+      endpoint: "/api/send-greeting",
+      has_sender_name: Boolean(fromName),
+    });
+    after(flushPostHogLogs);
+
+    const posthogDistinctId = request.headers.get("x-posthog-distinct-id");
+    const posthog = getPostHogServer();
+    if (posthog && posthogDistinctId) {
+      posthog.capture({
+        distinctId: posthogDistinctId,
+        event: "greeting_email_sent",
+        properties: {
+          sign_off: signOff || null,
+          has_sender_name: Boolean(fromName),
+        },
+      });
+      await posthog.flush().catch(() => {});
     }
 
     const response = NextResponse.json({
@@ -256,6 +288,11 @@ export async function POST(request: Request) {
     return response;
   } catch (err) {
     console.error("Failed to send greeting email:", err);
+    logToPostHog("error", "Greeting email send threw an exception", {
+      endpoint: "/api/send-greeting",
+      status: 500,
+    });
+    after(flushPostHogLogs);
     return NextResponse.json(
       {
         error:

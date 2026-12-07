@@ -4,6 +4,7 @@
 
 import { useState, useEffect, useSyncExternalStore, Suspense } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import { AskName } from "@/components/name";
 import { ShareGreeting } from "@/components/share";
 import { FestiveOverlay } from "@/components/christmas";
@@ -165,6 +166,7 @@ function TreeContent() {
 
     function handleNameSubmit(submittedName: string) {
         localStorage.setItem("name", submittedName);
+        posthog.capture("name_submitted");
         notifyNameChange();
         const slug = encodeGreetingSlug(submittedName);
         router.push(`/${slug}`);
@@ -172,6 +174,7 @@ function TreeContent() {
 
     function handleResetName() {
         localStorage.removeItem("name");
+        posthog.capture("name_reset");
         notifyNameChange();
         router.push("/");
     }

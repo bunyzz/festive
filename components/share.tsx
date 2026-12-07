@@ -9,6 +9,7 @@ import {
   type KeyboardEvent,
 } from "react"
 import { Check, ChevronDown, Mail } from "lucide-react"
+import posthog from "posthog-js"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -162,9 +163,11 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     setEmailError("")
     syncCooldown(defaultFrom)
     setOpen(true)
+    posthog.capture("share_dialog_opened")
   }
 
   function selectSignOff(option: string) {
+    posthog.capture("greeting_style_selected", { sign_off: option })
     setSignOff(option)
     setSearchQuery("")
     setDropdownOpen(false)
@@ -221,6 +224,10 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
 
     try {
       await navigator.clipboard.writeText(shareUrl)
+      posthog.capture("greeting_link_copied", {
+        sign_off: signOff,
+        has_sender_name: Boolean(trimmedFrom),
+      })
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2000)
     } catch (err) {
@@ -256,7 +263,10 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     try {
       const response = await fetch("/api/send-greeting", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-POSTHOG-DISTINCT-ID": posthog.get_distinct_id(),
+        },
         body: JSON.stringify({
           toEmail: trimmedEmail,
           toName: recipientDisplayName,
@@ -272,6 +282,10 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
       }
 
       if (!response.ok) {
+        posthog.capture("greeting_email_failed", {
+          status: response.status,
+          rate_limited: response.status === 429,
+        })
         if (response.status === 429 && data.retryAfterSeconds) {
           const until = Date.now() + data.retryAfterSeconds * 1000
           storeCooldownUntil(rateLimitName, until)
