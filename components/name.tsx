@@ -19,16 +19,16 @@ type AskNameProps = {
 }
 
 export function AskName({ open, onSubmit }: AskNameProps) {
-  const [value, setValue] = useState("")
+  const [name, setName] = useState("")
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    const trimmed = value.trim()
-    if (!trimmed) return
+    const trimmedName = name.trim()
+    if (!trimmedName) return
 
-    localStorage.setItem("name", trimmed)
-    setValue("")
-    onSubmit(trimmed)
+    localStorage.setItem("name", trimmedName)
+    setName("")
+    onSubmit(trimmedName)
   }
 
   return (
@@ -68,8 +68,8 @@ export function AskName({ open, onSubmit }: AskNameProps) {
                 id="name-1"
                 name="name"
                 placeholder="e.g. Alex"
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
                 autoComplete="off"
                 autoFocus
                 className="h-16 rounded-2xl border-white/15 bg-white/[0.04] px-5 text-2xl text-white placeholder:text-zinc-500 transition-all focus-visible:border-amber-200/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-amber-200/15 md:text-2xl dark:bg-white/[0.04]"
@@ -79,7 +79,7 @@ export function AskName({ open, onSubmit }: AskNameProps) {
 
           <Button
             type="submit"
-            disabled={!value.trim()}
+            disabled={!name.trim()}
             className="h-14 w-full cursor-pointer rounded-2xl bg-white text-xl font-bold text-black transition-all hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
           >
             See My Tree

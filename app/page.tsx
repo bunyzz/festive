@@ -6,6 +6,7 @@ import { useState, useEffect, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { PyodideInterface } from "pyodide";
 import { AskName } from "@/components/name";
+import { ShareGreeting } from "@/components/share";
 import { FestiveOverlay } from "@/components/christmas";
 import { Button } from "@/components/ui/button";
 import { decodeGreetingSlug, encodeGreetingSlug } from "@/lib/greeting";
@@ -114,6 +115,8 @@ export default function TreePage() {
     const decodedFromUrl = decodeGreetingSlug(pathSlug);
     const hasUrlGreeting = Boolean(decodedFromUrl);
     const name = decodedFromUrl?.name ?? storedName;
+    const from = decodedFromUrl?.from ?? "";
+    const signOff = decodedFromUrl?.signOff ?? "";
 
     useEffect(() => {
         if (!hasUrlGreeting && storedName) {
@@ -214,20 +217,33 @@ export default function TreePage() {
                 )}
             </div>
 
-            <h1
-                className="text-5xl md:text-7xl font-bold text-center md:text-left leading-tight max-w-xl"
-                style={{ fontFamily: '"Comic Sans MS", "Comic Sans", cursive' }}
-            >
-                Merry Christmas, {name}
-            </h1>
+            <div className="flex flex-col gap-4 text-center md:text-left max-w-xl">
+                <h1
+                    className="text-5xl md:text-7xl font-bold leading-tight"
+                    style={{ fontFamily: '"Comic Sans MS", "Comic Sans", cursive' }}
+                >
+                    Merry Christmas, {name}
+                </h1>
+                {from && (
+                    <p
+                        className="text-3xl md:text-5xl font-bold text-zinc-300"
+                        style={{ fontFamily: '"Comic Sans MS", "Comic Sans", cursive' }}
+                    >
+                        {signOff || "From"} {from}
+                    </p>
+                )}
+            </div>
 
-            <Button
-                variant="outline"
-                onClick={handleResetName}
-                className="fixed bottom-6 right-6 z-50"
-            >
-                Reset Name
-            </Button>
+            <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3">
+                <ShareGreeting defaultFrom={storedName || name} />
+                <Button
+                    variant="outline"
+                    onClick={handleResetName}
+                    className="cursor-pointer"
+                >
+                    Reset Name
+                </Button>
+            </div>
         </main>
     );
 }

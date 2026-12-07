@@ -1,5 +1,33 @@
-export function encodeGreetingSlug(name: string, date = new Date()): string {
-  const payload = `${date.toISOString()}|${name}`;
+export const GREETING_SIGNOFFS = [
+  "Love from",
+  "From",
+  "Warm wishes from",
+  "Best wishes from",
+  "Ho ho ho, from",
+  "Cheers from",
+] as const;
+
+export type DecodedGreeting = {
+  datetime: string;
+  name: string;
+  signOff: string;
+  from: string;
+};
+
+export function encodeGreetingSlug(
+  name: string,
+  from = "",
+  signOff = "From",
+  date = new Date()
+): string {
+  const trimmedName = name.trim();
+  const trimmedFrom = from.trim();
+  const trimmedSignOff = signOff.trim() || "From";
+
+  const payload = trimmedFrom
+    ? `${date.toISOString()}|${trimmedName}|${trimmedSignOff}|${trimmedFrom}`
+    : `${date.toISOString()}|${trimmedName}`;
+
   const bytes = new TextEncoder().encode(payload);
   let binary = "";
   for (const byte of bytes) {
@@ -11,9 +39,7 @@ export function encodeGreetingSlug(name: string, date = new Date()): string {
     .replace(/=+$/, "");
 }
 
-export function decodeGreetingSlug(
-  slug: string
-): { datetime: string; name: string } | null {
+export function decodeGreetingSlug(slug: string): DecodedGreeting | null {
   if (!slug) return null;
 
   try {
@@ -26,14 +52,24 @@ export function decodeGreetingSlug(
     const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
     const payload = new TextDecoder().decode(bytes);
 
-    const separatorIndex = payload.indexOf("|");
-    if (separatorIndex === -1) return null;
+    const parts = payload.split("|");
+    if (parts.length < 2) return null;
 
-    const datetime = payload.slice(0, separatorIndex);
-    const name = payload.slice(separatorIndex + 1).trim();
+    const datetime = parts[0];
+    const name = parts[1].trim();
     if (!name) return null;
 
-    return { datetime, name };
+    if (parts.length === 2) {
+      return { datetime, name, signOff: "", from: "" };
+    }
+
+    if (parts.length === 3) {
+      return { datetime, name, signOff: "From", from: parts[2].trim() };
+    }
+
+    const signOff = parts[2].trim() || "From";
+    const from = parts.slice(3).join("|").trim();
+    return { datetime, name, signOff, from };
   } catch {
     return null;
   }

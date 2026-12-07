@@ -743,7 +743,7 @@ export function FestiveOverlay() {
       transition={{ duration: 0.65, ease: "easeOut" }}
       className="pointer-events-none fixed inset-0 z-40 overflow-hidden"
     >
-      {/* Cozy winter ambient glow: warm candlelight top + soft winter frost below */}
+      {/* Cozy winter ambient glow: warm candlelight top */}
       <div
         aria-hidden="true"
         className="absolute inset-0"
@@ -752,7 +752,6 @@ export function FestiveOverlay() {
             "radial-gradient(ellipse 68% 36% at 50% -6%, rgba(255, 210, 132, 0.15), transparent 68%)",
             "radial-gradient(ellipse 42% 24% at 14% 0%, rgba(242, 118, 112, 0.085), transparent 66%)",
             "radial-gradient(ellipse 42% 24% at 86% 0%, rgba(114, 220, 169, 0.08), transparent 66%)",
-            "linear-gradient(to top, rgba(226, 238, 255, 0.06), transparent 16%)",
           ].join(", "),
         }}
       />
@@ -794,33 +793,6 @@ export function FestiveOverlay() {
         aria-hidden="true"
         className="absolute inset-0 h-full w-full"
       />
-
-      {/* Subtle frosted snowdrift horizon along the bottom edge */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 1440 54"
-        preserveAspectRatio="none"
-        className="absolute inset-x-0 bottom-0 h-9 w-full sm:h-12"
-      >
-        <defs>
-          <linearGradient id="festive-snow-back" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#e8efff" stopOpacity="0.09" />
-            <stop offset="100%" stopColor="#e8efff" stopOpacity="0.02" />
-          </linearGradient>
-          <linearGradient id="festive-snow-front" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="#dce6ff" stopOpacity="0.04" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M0 32 Q 240 8, 520 26 T 1060 22 T 1440 28 L 1440 54 L 0 54 Z"
-          fill="url(#festive-snow-back)"
-        />
-        <path
-          d="M0 40 Q 320 20, 680 36 T 1220 30 T 1440 38 L 1440 54 L 0 54 Z"
-          fill="url(#festive-snow-front)"
-        />
-      </svg>
 
       {/* Evergreen Garland, Holly Pins, Physics-Driven Draggable Ornaments & Vintage C9 Lights */}
       <svg
