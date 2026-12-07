@@ -9,7 +9,17 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react"
-import { Check, ChevronDown, Share2 } from "lucide-react"
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  ExternalLink,
+  Gift,
+  Share2,
+  Shuffle,
+  Sparkles,
+  User,
+} from "lucide-react"
 import posthog from "posthog-js"
 import { Button } from "@/components/ui/button"
 import {
@@ -33,6 +43,8 @@ import {
 type ShareGreetingProps = {
   defaultFrom: string
 }
+
+const ALL_CATEGORY = "All"
 
 function subscribeNoop() {
   return () => {}
@@ -83,6 +95,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     defaultFrom.slice(0, MAX_NAME_LENGTH)
   )
   const [signOff, setSignOff] = useState<string>(GREETING_SIGNOFFS[0])
+  const [activeCategory, setActiveCategory] = useState<string>(ALL_CATEGORY)
   const [searchQuery, setSearchQuery] = useState("")
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [highlightedIndex, setHighlightedIndex] = useState(0)
@@ -102,30 +115,38 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     getServerShareSupport
   )
 
+  const trimmedTo = normalizeSpaces(toName).slice(0, MAX_NAME_LENGTH)
+  const trimmedFrom = normalizeSpaces(fromName).slice(0, MAX_NAME_LENGTH)
+
   const filteredGroups = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
     let runningIndex = 0
 
-    return GREETING_SIGNOFF_CATEGORIES.map((group) => {
-      const categoryMatches =
-        query.length > 0 && group.category.toLowerCase().includes(query)
-      const matchingOptions = categoryMatches
-        ? group.options
-        : group.options.filter((option) =>
-            option.toLowerCase().includes(query)
-          )
+    return GREETING_SIGNOFF_CATEGORIES.filter(
+      (group) =>
+        activeCategory === ALL_CATEGORY || group.category === activeCategory
+    )
+      .map((group) => {
+        const categoryMatches =
+          query.length > 0 && group.category.toLowerCase().includes(query)
+        const matchingOptions = categoryMatches
+          ? group.options
+          : group.options.filter((option) =>
+              option.toLowerCase().includes(query)
+            )
 
-      const items = matchingOptions.map((option) => ({
-        option,
-        index: runningIndex++,
-      }))
+        const items = matchingOptions.map((option) => ({
+          option,
+          index: runningIndex++,
+        }))
 
-      return {
-        category: group.category,
-        items,
-      }
-    }).filter((group) => group.items.length > 0)
-  }, [searchQuery])
+        return {
+          category: group.category,
+          items,
+        }
+      })
+      .filter((group) => group.items.length > 0)
+  }, [searchQuery, activeCategory])
 
   const filteredSignOffs = useMemo(
     () =>
@@ -172,6 +193,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
 
   function handleOpen() {
     setFromName(defaultFrom.slice(0, MAX_NAME_LENGTH))
+    setActiveCategory(ALL_CATEGORY)
     setSearchQuery("")
     setDropdownOpen(false)
     setCopied(false)
@@ -182,8 +204,6 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
   }
 
   function buildShareData() {
-    const trimmedTo = normalizeSpaces(toName).slice(0, MAX_NAME_LENGTH)
-    const trimmedFrom = normalizeSpaces(fromName).slice(0, MAX_NAME_LENGTH)
     if (!trimmedTo) return null
 
     const slug = encodeGreetingSlug(trimmedTo, trimmedFrom, signOff)
@@ -200,13 +220,46 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     setFallbackUrl("")
   }
 
+  function handleCategoryClick(category: string) {
+    setActiveCategory(category)
+    setSearchQuery("")
+    setCopied(false)
+    setFallbackUrl("")
+    if (category !== ALL_CATEGORY) {
+      const group = GREETING_SIGNOFF_CATEGORIES.find(
+        (g) => g.category === category
+      )
+      if (group && !group.options.includes(signOff)) {
+        setSignOff(group.options[0])
+      }
+      shouldScrollRef.current = true
+      setHighlightedIndex(0)
+      setDropdownOpen(true)
+    }
+  }
+
+  function handleRandomizeSignOff() {
+    const pool =
+      activeCategory === ALL_CATEGORY
+        ? GREETING_SIGNOFFS
+        : (GREETING_SIGNOFF_CATEGORIES.find(
+            (g) => g.category === activeCategory
+          )?.options ?? GREETING_SIGNOFFS)
+    const candidates = pool.length > 1 ? pool.filter((o) => o !== signOff) : pool
+    const picked = candidates[Math.floor(Math.random() * candidates.length)]
+    if (picked) {
+      selectSignOff(picked)
+      setStatusMessage(`Selected greeting style: ${picked}`)
+    }
+  }
+
   function toggleDropdown() {
     if (dropdownOpen) {
       setDropdownOpen(false)
       setSearchQuery("")
       return
     }
-    const currentIdx = Math.max(0, GREETING_SIGNOFFS.indexOf(signOff))
+    const currentIdx = Math.max(0, filteredSignOffs.indexOf(signOff))
     shouldScrollRef.current = true
     setDropdownOpen(true)
     setSearchQuery("")
@@ -254,6 +307,12 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     }
   }
 
+  function handlePreviewLink() {
+    const data = buildShareData()
+    if (!data) return
+    window.open(data.shareUrl, "_blank", "noopener,noreferrer")
+  }
+
   async function handleCopy(e: FormEvent) {
     e.preventDefault()
     const data = buildShareData()
@@ -274,7 +333,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
       copiedTimeoutRef.current = window.setTimeout(() => {
         setCopied(false)
         copiedTimeoutRef.current = null
-      }, 2000)
+      }, 2400)
     } else {
       setFallbackUrl(data.shareUrl)
       setStatusMessage(
@@ -312,71 +371,158 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     }
   }
 
+  const categoryNames = [
+    ALL_CATEGORY,
+    ...GREETING_SIGNOFF_CATEGORIES.map((g) => g.category),
+  ]
+
   return (
     <>
       <Button
         onClick={handleOpen}
-        className="min-h-11 cursor-pointer bg-white px-5 text-sm font-semibold text-black hover:bg-zinc-200"
+        className="min-h-11 cursor-pointer gap-2 bg-gradient-to-b from-amber-100 to-amber-200 px-5 text-sm font-bold text-zinc-950 shadow-[0_6px_24px_-6px_rgba(255,217,138,0.45)] transition-all hover:from-white hover:to-amber-100"
       >
-        Share
+        <Gift className="size-4" aria-hidden="true" />
+        <span>Share a Tree</span>
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
-          className="max-w-[min(86vw,22rem)] rounded-2xl border border-white/10 bg-zinc-950/95 p-6 shadow-[0_0_70px_-15px_rgba(255,217,138,0.22)] ring-0 backdrop-blur-xl desktop:max-w-xl desktop:rounded-3xl desktop:p-9"
+          className="max-w-[min(90vw,25rem)] rounded-2xl border border-white/15 bg-zinc-950/95 p-6 shadow-[0_24px_80px_-20px_rgba(0,0,0,0.9),0_0_60px_-18px_rgba(255,217,138,0.24)] ring-0 backdrop-blur-xl desktop:max-w-xl desktop:rounded-3xl desktop:p-8"
           style={{ fontFamily: '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive' }}
         >
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl desktop:rounded-3xl"
           >
-            <div className="absolute inset-x-0 top-0 h-24 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(255,217,138,0.14),transparent_75%)] desktop:h-32" />
+            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-200/45 to-transparent" />
+            <div className="absolute inset-x-0 top-0 h-32 bg-[radial-gradient(ellipse_80%_65%_at_50%_0%,rgba(255,217,138,0.16),transparent_75%)] desktop:h-40" />
           </div>
 
-          <form onSubmit={handleCopy} className="relative grid gap-4 desktop:gap-6">
+          <form onSubmit={handleCopy} className="relative grid gap-4 desktop:gap-5">
             <DialogHeader className="gap-1.5 pr-10 desktop:gap-2">
+              <div className="mb-1 inline-flex w-fit items-center gap-2 rounded-full border border-amber-200/20 bg-amber-200/10 px-3 py-1 text-xs font-medium text-amber-200">
+                <Gift className="size-3.5" aria-hidden="true" />
+                <span>Send a Greeting</span>
+              </div>
               <DialogTitle
-                className="text-[1.8rem] font-bold tracking-tight text-white desktop:text-4xl"
+                className="text-2xl font-bold tracking-tight text-white desktop:text-4xl"
                 style={{ fontFamily: '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive' }}
               >
                 Share a tree
               </DialogTitle>
-              <DialogDescription className="text-sm leading-relaxed text-zinc-400 desktop:text-lg">
-                Create a personalized Christmas tree link to send to someone
+              <DialogDescription className="text-sm leading-relaxed text-zinc-400 desktop:text-base">
+                Create a personalized Christmas tree link to send to someone.
               </DialogDescription>
             </DialogHeader>
 
-            <FieldGroup className="gap-3.5 desktop:gap-5">
-              <Field className="gap-2 desktop:gap-2.5">
-                <Label
-                  htmlFor="share-to"
-                  className="text-sm font-medium text-zinc-300 desktop:text-lg"
-                >
-                  Who is it for?
-                </Label>
-                <Input
-                  ref={toInputRef}
-                  id="share-to"
-                  placeholder="e.g. Alex"
-                  value={toName}
-                  maxLength={MAX_NAME_LENGTH}
-                  onChange={(e) => {
-                    setToName(e.target.value.slice(0, MAX_NAME_LENGTH))
-                    setCopied(false)
-                    setFallbackUrl("")
-                  }}
-                  autoComplete="off"
-                  className="h-11 rounded-xl border-white/15 bg-white/[0.04] px-4 text-base text-white placeholder:text-zinc-500 transition-all focus-visible:border-amber-200/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-amber-200/15 desktop:h-14 desktop:rounded-2xl desktop:px-5 desktop:text-xl dark:bg-white/[0.04]"
-                />
-              </Field>
+            <FieldGroup className="gap-4">
+              <div className="grid gap-3.5 desktop:grid-cols-2 desktop:gap-4">
+                <Field className="gap-2">
+                  <Label
+                    htmlFor="share-to"
+                    className="text-sm font-medium text-zinc-200 desktop:text-base"
+                  >
+                    Who is it for?
+                  </Label>
+                  <div className="relative">
+                    <User
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-zinc-400"
+                    />
+                    <Input
+                      ref={toInputRef}
+                      id="share-to"
+                      placeholder="e.g. Alex"
+                      value={toName}
+                      maxLength={MAX_NAME_LENGTH}
+                      onChange={(e) => {
+                        setToName(e.target.value.slice(0, MAX_NAME_LENGTH))
+                        setCopied(false)
+                        setFallbackUrl("")
+                      }}
+                      autoComplete="off"
+                      className="h-11 rounded-xl border-white/15 bg-white/[0.04] pr-4 pl-10 text-base text-white placeholder:text-zinc-500 transition-all hover:border-white/25 hover:bg-white/[0.06] focus-visible:border-amber-200/60 focus-visible:bg-white/[0.08] focus-visible:ring-4 focus-visible:ring-amber-200/15 desktop:h-12 desktop:rounded-2xl desktop:text-lg dark:bg-white/[0.04]"
+                    />
+                  </div>
+                </Field>
 
-              <Field className="gap-2 desktop:gap-2.5">
-                <Label
-                  htmlFor="share-greeting"
-                  className="text-sm font-medium text-zinc-300 desktop:text-lg"
+                <Field className="gap-2">
+                  <Label
+                    htmlFor="share-from"
+                    className="text-sm font-medium text-zinc-200 desktop:text-base"
+                  >
+                    Your name{" "}
+                    <span className="font-sans text-xs font-normal text-zinc-500">
+                      (optional)
+                    </span>
+                  </Label>
+                  <div className="relative">
+                    <User
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-zinc-400"
+                    />
+                    <Input
+                      id="share-from"
+                      placeholder="e.g. Sam"
+                      value={fromName}
+                      maxLength={MAX_NAME_LENGTH}
+                      onChange={(e) => {
+                        setFromName(e.target.value.slice(0, MAX_NAME_LENGTH))
+                        setCopied(false)
+                        setFallbackUrl("")
+                      }}
+                      autoComplete="given-name"
+                      className="h-11 rounded-xl border-white/15 bg-white/[0.04] pr-4 pl-10 text-base text-white placeholder:text-zinc-500 transition-all hover:border-white/25 hover:bg-white/[0.06] focus-visible:border-amber-200/60 focus-visible:bg-white/[0.08] focus-visible:ring-4 focus-visible:ring-amber-200/15 desktop:h-12 desktop:rounded-2xl desktop:text-lg dark:bg-white/[0.04]"
+                    />
+                  </div>
+                </Field>
+              </div>
+
+              <Field className="gap-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Label
+                    htmlFor="share-greeting"
+                    className="text-sm font-medium text-zinc-200 desktop:text-base"
+                  >
+                    Greeting style
+                  </Label>
+                  <button
+                    type="button"
+                    onClick={handleRandomizeSignOff}
+                    className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 font-sans text-xs font-medium text-amber-200 transition-colors hover:border-amber-200/30 hover:bg-amber-200/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60"
+                  >
+                    <Shuffle className="size-3" aria-hidden="true" />
+                    <span>Surprise me</span>
+                  </button>
+                </div>
+
+                {/* Quick mood category pills */}
+                <div
+                  role="group"
+                  aria-label="Filter greeting style by mood"
+                  className="flex flex-wrap gap-1.5"
                 >
-                  Greeting style
-                </Label>
+                  {categoryNames.map((category) => {
+                    const isActive = activeCategory === category
+                    return (
+                      <button
+                        key={category}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => handleCategoryClick(category)}
+                        className={`min-h-8 cursor-pointer rounded-full border px-3 py-1 font-sans text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60 ${
+                          isActive
+                            ? "border-amber-200/50 bg-amber-200/15 text-amber-100"
+                            : "border-white/10 bg-white/[0.03] text-zinc-400 hover:border-white/20 hover:bg-white/[0.07] hover:text-zinc-200"
+                        }`}
+                      >
+                        {category}
+                      </button>
+                    )
+                  })}
+                </div>
+
                 <div
                   ref={comboboxRef}
                   className="relative"
@@ -391,6 +537,10 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                     }
                   }}
                 >
+                  <Sparkles
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-amber-200/70"
+                  />
                   <Input
                     ref={greetingInputRef}
                     id="share-greeting"
@@ -403,13 +553,13 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                         ? `greeting-option-${highlightedIndex}`
                         : undefined
                     }
-                    placeholder="Search greetings or categories (e.g. funny, rude)..."
+                    placeholder="Search greetings or pick a mood..."
                     value={dropdownOpen ? searchQuery : signOff}
                     onFocus={() => {
                       if (dropdownOpen) return
                       const currentIdx = Math.max(
                         0,
-                        GREETING_SIGNOFFS.indexOf(signOff)
+                        filteredSignOffs.indexOf(signOff)
                       )
                       shouldScrollRef.current = true
                       setDropdownOpen(true)
@@ -420,7 +570,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                       if (!dropdownOpen) {
                         const currentIdx = Math.max(
                           0,
-                          GREETING_SIGNOFFS.indexOf(signOff)
+                          filteredSignOffs.indexOf(signOff)
                         )
                         shouldScrollRef.current = true
                         setDropdownOpen(true)
@@ -436,7 +586,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                     }}
                     onKeyDown={handleSearchKeyDown}
                     autoComplete="off"
-                    className="h-11 rounded-xl border-white/15 bg-white/[0.04] pr-12 pl-4 text-base text-white placeholder:text-zinc-500 transition-all focus-visible:border-amber-200/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-amber-200/15 desktop:h-14 desktop:rounded-2xl desktop:pr-14 desktop:pl-5 desktop:text-xl dark:bg-white/[0.04]"
+                    className="h-11 rounded-xl border-white/15 bg-white/[0.04] pr-12 pl-10 text-base text-white placeholder:text-zinc-500 transition-all hover:border-white/25 hover:bg-white/[0.06] focus-visible:border-amber-200/60 focus-visible:bg-white/[0.08] focus-visible:ring-4 focus-visible:ring-amber-200/15 desktop:h-12 desktop:rounded-2xl desktop:pr-14 desktop:text-lg dark:bg-white/[0.04]"
                   />
                   <button
                     type="button"
@@ -448,7 +598,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                     aria-expanded={dropdownOpen}
                     aria-controls="greeting-options-list"
                     onClick={toggleDropdown}
-                    className="absolute top-1/2 right-0.5 flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-xl text-zinc-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60 desktop:right-1.5"
+                    className="absolute top-1/2 right-0.5 flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-xl text-zinc-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60 desktop:right-1"
                   >
                     <ChevronDown
                       aria-hidden="true"
@@ -463,7 +613,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                       id="greeting-options-list"
                       role="listbox"
                       aria-label="Greeting styles"
-                      className="absolute z-50 mt-2 max-h-52 w-full overflow-y-auto overscroll-contain rounded-xl border border-white/15 bg-zinc-900/95 p-1.5 shadow-2xl backdrop-blur-xl desktop:max-h-64 desktop:rounded-2xl"
+                      className="absolute z-50 mt-2 max-h-52 w-full overflow-y-auto overscroll-contain rounded-xl border border-white/15 bg-zinc-900/95 p-1.5 shadow-2xl backdrop-blur-xl desktop:max-h-60 desktop:rounded-2xl"
                     >
                       {filteredGroups.length === 0 ? (
                         <li className="px-3 py-2.5 text-sm text-zinc-400 desktop:px-4 desktop:py-3 desktop:text-base">
@@ -476,7 +626,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                             role="presentation"
                             className={groupIndex > 0 ? "mt-1.5 border-t border-white/10 pt-1.5" : ""}
                           >
-                            <div className="px-3 py-1 text-[11px] font-semibold tracking-wider text-amber-200/75 uppercase desktop:text-xs">
+                            <div className="px-3 py-1 font-sans text-[11px] font-semibold tracking-wider text-amber-200/75 uppercase">
                               {group.category}
                             </div>
                             <ul role="group" aria-label={group.category}>
@@ -497,11 +647,11 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                                       shouldScrollRef.current = false
                                       setHighlightedIndex(index)
                                     }}
-                                    className={`flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm transition-colors desktop:min-h-0 desktop:rounded-xl desktop:px-4 desktop:py-2.5 desktop:text-lg ${
+                                    className={`flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors desktop:min-h-0 desktop:rounded-xl desktop:px-3.5 desktop:py-2 desktop:text-base ${
                                       isHighlighted
                                         ? "bg-white/10 text-white"
                                         : isSelected
-                                          ? "text-amber-200"
+                                          ? "bg-amber-200/10 text-amber-200"
                                           : "text-zinc-300"
                                     }`}
                                   >
@@ -509,7 +659,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                                     {isSelected && (
                                       <Check
                                         aria-hidden="true"
-                                        className="size-3.5 shrink-0 text-amber-200 desktop:size-4"
+                                        className="size-4 shrink-0 text-amber-200"
                                       />
                                     )}
                                   </li>
@@ -523,48 +673,58 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                   )}
                 </div>
               </Field>
-
-              <Field className="gap-2 desktop:gap-2.5">
-                <Label
-                  htmlFor="share-from"
-                  className="text-sm font-medium text-zinc-300 desktop:text-lg"
-                >
-                  Your name
-                </Label>
-                <Input
-                  id="share-from"
-                  placeholder="e.g. Sam"
-                  value={fromName}
-                  maxLength={MAX_NAME_LENGTH}
-                  onChange={(e) => {
-                    setFromName(e.target.value.slice(0, MAX_NAME_LENGTH))
-                    setCopied(false)
-                    setFallbackUrl("")
-                  }}
-                  autoComplete="given-name"
-                  className="h-11 rounded-xl border-white/15 bg-white/[0.04] px-4 text-base text-white placeholder:text-zinc-500 transition-all focus-visible:border-amber-200/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-amber-200/15 desktop:h-14 desktop:rounded-2xl desktop:px-5 desktop:text-xl dark:bg-white/[0.04]"
-                />
-              </Field>
             </FieldGroup>
 
-            {normalizeSpaces(toName) && (
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-center desktop:rounded-2xl desktop:px-5 desktop:py-4">
-                <p className="break-words text-lg font-bold text-white desktop:text-2xl">
-                  Merry Christmas, {normalizeSpaces(toName)}
-                </p>
-                {normalizeSpaces(fromName) && (
-                  <p className="mt-1 break-words text-sm text-zinc-300 desktop:text-lg">
-                    {signOff} {normalizeSpaces(fromName)}
-                  </p>
+            {/* Live festive card preview */}
+            <div
+              className={`rounded-xl border px-4 py-3.5 transition-all desktop:rounded-2xl desktop:px-5 desktop:py-4 ${
+                trimmedTo
+                  ? "border-amber-200/25 bg-gradient-to-b from-amber-200/[0.08] via-white/[0.03] to-emerald-400/[0.04]"
+                  : "border-dashed border-white/10 bg-white/[0.02]"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-sans text-[11px] font-semibold tracking-wider text-amber-200/75 uppercase">
+                  Card Preview
+                </span>
+                {trimmedTo && (
+                  <button
+                    type="button"
+                    onClick={handlePreviewLink}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-0.5 font-sans text-xs font-medium text-zinc-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60"
+                  >
+                    <span>Open preview</span>
+                    <ExternalLink className="size-3" aria-hidden="true" />
+                  </button>
                 )}
               </div>
-            )}
+
+              {trimmedTo ? (
+                <div className="mt-2 text-center">
+                  <p className="text-xs text-amber-300" aria-hidden="true">
+                    ★
+                  </p>
+                  <p className="break-words text-lg font-bold text-white desktop:text-2xl">
+                    Merry Christmas, {trimmedTo}
+                  </p>
+                  {trimmedFrom && (
+                    <p className="mt-1 break-words text-sm text-zinc-300 desktop:text-base">
+                      {signOff} {trimmedFrom}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="mt-2 text-center font-sans text-xs text-zinc-500 desktop:text-sm">
+                  Enter a recipient name above to preview their personalized card
+                </p>
+              )}
+            </div>
 
             {fallbackUrl && (
               <div className="grid gap-1.5 rounded-xl border border-amber-200/30 bg-amber-200/5 p-3">
                 <Label
                   htmlFor="share-fallback-url"
-                  className="text-xs font-medium text-amber-200 desktop:text-sm"
+                  className="font-sans text-xs font-medium text-amber-200"
                 >
                   Copy your link manually:
                 </Label>
@@ -573,7 +733,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                   readOnly
                   value={fallbackUrl}
                   onFocus={(e) => e.currentTarget.select()}
-                  className="h-10 rounded-lg border-white/15 bg-black/40 px-3 text-sm text-white"
+                  className="h-10 rounded-lg border-white/15 bg-black/50 px-3 font-mono text-xs text-white"
                 />
               </div>
             )}
@@ -581,18 +741,32 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
             <div className="flex flex-col gap-2.5 desktop:flex-row">
               <Button
                 type="submit"
-                disabled={!normalizeSpaces(toName)}
-                className="min-h-11 h-11 flex-1 cursor-pointer rounded-xl bg-white text-base font-bold text-black transition-all hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40 desktop:h-14 desktop:rounded-2xl desktop:text-xl"
+                disabled={!trimmedTo}
+                className={`min-h-11 h-12 flex-1 cursor-pointer rounded-xl text-base font-bold transition-all disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none desktop:h-13 desktop:rounded-2xl desktop:text-lg ${
+                  copied
+                    ? "bg-emerald-400 text-zinc-950 shadow-[0_6px_24px_-6px_rgba(52,211,153,0.45)] hover:bg-emerald-300"
+                    : "bg-gradient-to-b from-amber-100 to-amber-200 text-zinc-950 shadow-[0_6px_24px_-6px_rgba(255,217,138,0.45)] hover:from-white hover:to-amber-100"
+                }`}
               >
-                {copied ? "Copied Link!" : "Copy Share Link"}
+                {copied ? (
+                  <>
+                    <Check className="size-4 desktop:size-5" aria-hidden="true" />
+                    <span>Link Copied!</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="size-4 desktop:size-5" aria-hidden="true" />
+                    <span>Copy Share Link</span>
+                  </>
+                )}
               </Button>
               {canNativeShare && (
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={!normalizeSpaces(toName)}
+                  disabled={!trimmedTo}
                   onClick={handleNativeShare}
-                  className="min-h-11 h-11 cursor-pointer rounded-xl border-white/20 bg-white/[0.05] px-4 text-base font-semibold text-white hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 desktop:h-14 desktop:rounded-2xl desktop:px-6 desktop:text-xl"
+                  className="min-h-11 h-12 cursor-pointer rounded-xl border-white/15 bg-white/[0.05] px-5 text-base font-semibold text-white hover:border-white/25 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 desktop:h-13 desktop:rounded-2xl desktop:text-lg"
                 >
                   <Share2 className="size-4 desktop:size-5" aria-hidden="true" />
                   <span>Share</span>

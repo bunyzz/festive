@@ -83,7 +83,7 @@ export function Footer() {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
-          className="max-w-[min(86vw,22rem)] rounded-2xl border border-white/10 bg-zinc-950/95 p-6 shadow-[0_0_70px_-15px_rgba(255,217,138,0.22)] ring-0 backdrop-blur-xl desktop:max-w-xl desktop:rounded-3xl desktop:p-9"
+          className="max-w-[min(90vw,25rem)] rounded-2xl border border-white/15 bg-zinc-950/95 p-6 shadow-[0_24px_80px_-20px_rgba(0,0,0,0.9),0_0_60px_-18px_rgba(255,217,138,0.22)] ring-0 backdrop-blur-xl desktop:max-w-xl desktop:rounded-3xl desktop:p-8"
           style={{
             fontFamily:
               '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive',
@@ -93,13 +93,28 @@ export function Footer() {
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl desktop:rounded-3xl"
           >
-            <div className="absolute inset-x-0 top-0 h-24 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(255,217,138,0.14),transparent_75%)] desktop:h-32" />
+            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-200/45 to-transparent" />
+            <div className="absolute inset-x-0 top-0 h-32 bg-[radial-gradient(ellipse_80%_65%_at_50%_0%,rgba(255,217,138,0.15),transparent_75%)] desktop:h-40" />
           </div>
 
-          <form onSubmit={handleSubmit} className="relative grid gap-4 desktop:gap-6">
+          <form onSubmit={handleSubmit} className="relative grid gap-4 desktop:gap-5">
             <DialogHeader className="gap-1.5 pr-10 desktop:gap-2">
+              <div
+                className={`mb-1 inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1 font-sans text-xs font-medium ${
+                  feedbackType === "bug"
+                    ? "border-rose-300/25 bg-rose-400/10 text-rose-200"
+                    : "border-amber-200/25 bg-amber-200/10 text-amber-200"
+                }`}
+              >
+                {feedbackType === "bug" ? (
+                  <Bug className="size-3.5" aria-hidden="true" />
+                ) : (
+                  <Lightbulb className="size-3.5" aria-hidden="true" />
+                )}
+                <span>{feedbackType === "bug" ? "Issue Report" : "Feature Idea"}</span>
+              </div>
               <DialogTitle
-                className="text-[1.8rem] font-bold tracking-tight text-white desktop:text-4xl"
+                className="text-2xl font-bold tracking-tight text-white desktop:text-4xl"
                 style={{
                   fontFamily:
                     '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive',
@@ -107,54 +122,55 @@ export function Footer() {
               >
                 {feedbackType === "bug" ? "Report a bug" : "Share a suggestion"}
               </DialogTitle>
-              <DialogDescription className="text-sm leading-relaxed text-zinc-400 desktop:text-lg">
+              <DialogDescription className="text-sm leading-relaxed text-zinc-400 desktop:text-base">
                 Let us know about an issue or an idea for the site. Submitting
-                opens your email app addressed to {FEEDBACK_EMAIL}.
+                opens your email app addressed to{" "}
+                <span className="font-sans text-zinc-300">{FEEDBACK_EMAIL}</span>.
               </DialogDescription>
             </DialogHeader>
 
-            <FieldGroup className="gap-3.5 desktop:gap-5">
-              <fieldset className="grid gap-2 desktop:gap-2.5">
-                <legend className="text-sm font-medium text-zinc-300 desktop:text-lg">
+            <FieldGroup className="gap-4">
+              <fieldset className="grid gap-2">
+                <legend className="text-sm font-medium text-zinc-200 desktop:text-base">
                   Type
                 </legend>
-                <div className="grid grid-cols-2 gap-2.5 desktop:gap-3">
+                <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] p-1 desktop:rounded-2xl">
                   <button
                     type="button"
                     aria-pressed={feedbackType === "bug"}
                     onClick={() => setFeedbackType("bug")}
-                    className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60 desktop:gap-2 desktop:rounded-2xl desktop:px-4 desktop:py-3 desktop:text-lg ${
+                    className={`flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60 desktop:gap-2 desktop:rounded-xl desktop:py-2.5 desktop:text-base ${
                       feedbackType === "bug"
-                        ? "border-amber-200/60 bg-white/10 text-white"
-                        : "border-white/15 bg-white/[0.03] text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200"
+                        ? "bg-white/12 text-white shadow-sm ring-1 ring-white/15"
+                        : "text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200"
                     }`}
                   >
-                    <Bug className="size-4 shrink-0 desktop:size-5" aria-hidden="true" />
+                    <Bug className="size-4 shrink-0" aria-hidden="true" />
                     <span>Bug report</span>
                   </button>
                   <button
                     type="button"
                     aria-pressed={feedbackType === "suggestion"}
                     onClick={() => setFeedbackType("suggestion")}
-                    className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60 desktop:gap-2 desktop:rounded-2xl desktop:px-4 desktop:py-3 desktop:text-lg ${
+                    className={`flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60 desktop:gap-2 desktop:rounded-xl desktop:py-2.5 desktop:text-base ${
                       feedbackType === "suggestion"
-                        ? "border-amber-200/60 bg-white/10 text-white"
-                        : "border-white/15 bg-white/[0.03] text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200"
+                        ? "bg-white/12 text-white shadow-sm ring-1 ring-white/15"
+                        : "text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200"
                     }`}
                   >
-                    <Lightbulb className="size-4 shrink-0 desktop:size-5" aria-hidden="true" />
+                    <Lightbulb className="size-4 shrink-0" aria-hidden="true" />
                     <span>Suggestion</span>
                   </button>
                 </div>
               </fieldset>
 
-              <Field className="gap-2 desktop:gap-2.5">
+              <Field className="gap-2">
                 <Label
                   htmlFor="feedback-summary"
-                  className="text-sm font-medium text-zinc-300 desktop:text-lg"
+                  className="text-sm font-medium text-zinc-200 desktop:text-base"
                 >
                   Short summary{" "}
-                  <span className="text-xs font-normal text-zinc-400 desktop:text-sm">
+                  <span className="font-sans text-xs font-normal text-zinc-500">
                     (optional)
                   </span>
                 </Label>
@@ -168,14 +184,14 @@ export function Footer() {
                   value={summary}
                   onChange={(e) => setSummary(e.target.value)}
                   autoComplete="off"
-                  className="h-11 rounded-xl border-white/15 bg-white/[0.04] px-4 text-base text-white placeholder:text-zinc-500 transition-all focus-visible:border-amber-200/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-amber-200/15 desktop:h-14 desktop:rounded-2xl desktop:px-5 desktop:text-xl dark:bg-white/[0.04]"
+                  className="h-11 rounded-xl border-white/15 bg-white/[0.04] px-4 text-base text-white placeholder:text-zinc-500 transition-all hover:border-white/25 hover:bg-white/[0.06] focus-visible:border-amber-200/60 focus-visible:bg-white/[0.08] focus-visible:ring-4 focus-visible:ring-amber-200/15 desktop:h-12 desktop:rounded-2xl desktop:text-lg dark:bg-white/[0.04]"
                 />
               </Field>
 
-              <Field className="gap-2 desktop:gap-2.5">
+              <Field className="gap-2">
                 <Label
                   htmlFor="feedback-message"
-                  className="text-sm font-medium text-zinc-300 desktop:text-lg"
+                  className="text-sm font-medium text-zinc-200 desktop:text-base"
                 >
                   {feedbackType === "bug"
                     ? "What went wrong?"
@@ -192,12 +208,12 @@ export function Footer() {
                   }
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  className="w-full resize-y rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2.5 text-base text-white placeholder:text-zinc-500 transition-all outline-none focus-visible:border-amber-200/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-amber-200/15 desktop:rounded-2xl desktop:px-5 desktop:py-3.5 desktop:text-xl"
+                  className="w-full resize-y rounded-xl border border-white/15 bg-white/[0.04] px-4 py-3 text-base text-white placeholder:text-zinc-500 transition-all outline-none hover:border-white/25 hover:bg-white/[0.06] focus-visible:border-amber-200/60 focus-visible:bg-white/[0.08] focus-visible:ring-4 focus-visible:ring-amber-200/15 desktop:rounded-2xl desktop:text-lg"
                 />
                 {feedbackType === "bug" && (
-                  <p className="text-xs text-zinc-400 desktop:text-sm">
-                    Your browser details (user agent, viewport, and current page
-                    URL) will be included automatically to help debug the issue.
+                  <p className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 font-sans text-xs text-zinc-400">
+                    Your browser details (user agent, viewport, and page URL)
+                    will be attached automatically to help debug the issue.
                   </p>
                 )}
               </Field>
@@ -206,7 +222,7 @@ export function Footer() {
             <Button
               type="submit"
               disabled={!message.trim()}
-              className="min-h-11 h-11 w-full cursor-pointer rounded-xl bg-white text-base font-bold text-black transition-all hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40 desktop:h-14 desktop:rounded-2xl desktop:text-xl"
+              className="min-h-11 h-12 w-full cursor-pointer rounded-xl bg-gradient-to-b from-amber-100 to-amber-200 text-base font-bold text-zinc-950 shadow-[0_6px_24px_-6px_rgba(255,217,138,0.45)] transition-all hover:from-white hover:to-amber-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none desktop:h-13 desktop:rounded-2xl desktop:text-lg"
             >
               <Send className="size-4 desktop:size-5" aria-hidden="true" />
               <span>
