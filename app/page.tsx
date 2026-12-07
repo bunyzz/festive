@@ -2,7 +2,7 @@
 "use client";
 
 
-import { useRef, useState, useEffect, useSyncExternalStore } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { PyodideInterface } from "pyodide";
 import { AskName } from "@/components/name";
@@ -38,47 +38,71 @@ const PYODIDE_URL =
 
 const PYTHON_CODE = `
 import random
-from rich.console import Console
-from rich.text import Text
 
-console = Console(
-    record=True,
-    force_terminal=True,
-    color_system="truecolor",
-    width=27
-)
+bauble_colors = {
+    "red": "#ef4444",
+    "blue": "#3b82f6",
+    "yellow": "#facc15",
+}
+color_names = list(bauble_colors.keys())
 
-bauble_colors = ["red", "blue", "yellow"]
+lines = []
 
 for i in range(1, 14):
     if i == 1:
-        console.print(" " * 12 + "★", style="bold yellow")
+        lines.append(" " * 12 + '<span style="color:#facc15;font-weight:bold">★</span>')
+        continue
 
-    row = Text(" " * (13 - i))
-
-    for o in range(2 * i - 1):
+    parts = [" " * (13 - i)]
+    for _ in range(2 * i - 1):
         if random.random() < 0.25:
-            color = random.choice(bauble_colors)
-            row.append("o", style=color)
+            color = bauble_colors[random.choice(color_names)]
+            parts.append(f'<span style="color:{color}">o</span>')
         else:
-            row.append("*", style="green")
-
-    if i != 1:
-        console.print(row)
+            parts.append('<span style="color:#22c55e">*</span>')
+    lines.append("".join(parts))
 
 for _ in range(3):
-    stump = Text(" " * 7)
-    stump.append("*" * 11, style="bold #8B4513")
-    console.print(stump)
+    lines.append(" " * 7 + '<span style="color:#8B4513;font-weight:bold">' + "*" * 11 + "</span>")
 
-console.export_html(inline_styles=True)
+'<pre style="font-family:Menlo,Consolas,monospace"><code>' + "\\n".join(lines) + "</code></pre>"
 `;
+
+let cachedTreeOutput: string | null = null;
+let treePromise: Promise<string> | null = null;
+
+function loadTreeFromPython(): Promise<string> {
+    if (cachedTreeOutput !== null) {
+        return Promise.resolve(cachedTreeOutput);
+    }
+
+    if (!treePromise) {
+        treePromise = (async () => {
+            const { loadPyodide } = await import(
+                /* webpackIgnore: true */
+                "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.mjs"
+            );
+
+            const pyodide: PyodideInterface = await loadPyodide({
+                indexURL: PYODIDE_URL,
+            });
+
+            const result = String(await pyodide.runPythonAsync(PYTHON_CODE));
+            cachedTreeOutput = result;
+            return result;
+        })().catch((err) => {
+            treePromise = null;
+            throw err;
+        });
+    }
+
+    return treePromise;
+}
 
 export default function TreePage() {
     const router = useRouter();
     const pathname = usePathname();
-    const pyodideRef = useRef<PyodideInterface | null>(null);
-    const [output, setOutput] = useState("");
+    const [output, setOutput] = useState(() => cachedTreeOutput ?? "");
     const [error, setError] = useState("");
     const storedName = useSyncExternalStore(
         subscribeName,
@@ -101,47 +125,20 @@ export default function TreePage() {
     useEffect(() => {
         let cancelled = false;
 
-        async function runPython() {
-            try {
-                if (!pyodideRef.current) {
-                    const { loadPyodide } = await import(
-                        /* webpackIgnore: true */
-                        "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.mjs"
-                    );
-
-                    const pyodide = await loadPyodide({
-                        indexURL: PYODIDE_URL,
-                    });
-
-                    await pyodide.loadPackage("micropip");
-
-                    await pyodide.runPythonAsync(`import micropip
-await micropip.install("rich")
-`);
-
-                    pyodideRef.current = pyodide;
-                }
-
-                const result =
-                    await pyodideRef.current?.runPythonAsync(PYTHON_CODE);
-
+        loadTreeFromPython()
+            .then((result) => {
                 if (!cancelled) {
-                    setOutput(String(result));
+                    setOutput(result);
                 }
-            } catch (err) {
+            })
+            .catch((err) => {
                 console.error("Python execution failed:", err);
-
                 if (!cancelled) {
                     setError(
-                        err instanceof Error
-                            ? err.message
-                            : String(err)
+                        err instanceof Error ? err.message : String(err)
                     );
                 }
-            }
-        }
-
-        runPython();
+            });
 
         return () => {
             cancelled = true;
