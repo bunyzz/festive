@@ -90,6 +90,10 @@ export type DecodedGreeting = {
   from: string;
 };
 
+export function sanitizeEnglishText(value: string): string {
+  return value.replace(/[^A-Za-z0-9 '.,&-]/g, "");
+}
+
 export function normalizeSpaces(value: string): string {
   return value.trim().replace(/\s+/g, " ");
 }

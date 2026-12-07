@@ -111,7 +111,7 @@ function loadTreeFromPython(): Promise<string> {
 }
 export default function TreePage() {
     return (
-        <Suspense fallback={<div></div>}>
+        <Suspense fallback={loadingUI()}>
             <TreeContent />
         </Suspense>
     );
