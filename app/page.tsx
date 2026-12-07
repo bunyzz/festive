@@ -2,7 +2,7 @@
 "use client";
 
 
-import { useState, useEffect, useSyncExternalStore } from "react";
+import { useState, useEffect, useSyncExternalStore, Suspense } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { PyodideInterface } from "pyodide";
 import { AskName } from "@/components/name";
@@ -99,8 +99,15 @@ function loadTreeFromPython(): Promise<string> {
 
     return treePromise;
 }
-
 export default function TreePage() {
+    return (
+        <Suspense fallback={<div>Loading tree...</div>}>
+            <TreeContent />
+        </Suspense>
+    );
+}
+
+function TreeContent() {
     const router = useRouter();
     const pathname = usePathname();
     const [output, setOutput] = useState(() => cachedTreeOutput ?? "");
