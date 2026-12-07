@@ -236,10 +236,12 @@ function TreeContent() {
                 )}
                 <div
                     aria-hidden="true"
-                    className="md:hidden absolute bottom-20 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-zinc-400 animate-bounce pointer-events-none"
+                    className="md:hidden absolute bottom-20 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-zinc-300 animate-bounce pointer-events-none"
                 >
-                    <span className="text-xs tracking-wide">Scroll for message</span>
-                    <ChevronDown className="size-4" />
+                    <span className="text-lg font-medium tracking-wide whitespace-nowrap">
+                        Scroll for message
+                    </span>
+                    <ChevronDown className="size-6" />
                 </div>
             </section>
 

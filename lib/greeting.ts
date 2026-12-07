@@ -90,15 +90,19 @@ export type DecodedGreeting = {
   from: string;
 };
 
+export function normalizeSpaces(value: string): string {
+  return value.trim().replace(/\s+/g, " ");
+}
+
 export function encodeGreetingSlug(
   name: string,
   from = "",
   signOff = "From",
   date = new Date()
 ): string {
-  const trimmedName = name.trim();
-  const trimmedFrom = from.trim();
-  const trimmedSignOff = signOff.trim() || "From";
+  const trimmedName = normalizeSpaces(name);
+  const trimmedFrom = normalizeSpaces(from);
+  const trimmedSignOff = normalizeSpaces(signOff) || "From";
 
   const payload = trimmedFrom
     ? `${date.toISOString()}|${trimmedName}|${trimmedSignOff}|${trimmedFrom}`
@@ -132,7 +136,7 @@ export function decodeGreetingSlug(slug: string): DecodedGreeting | null {
     if (parts.length < 2) return null;
 
     const datetime = parts[0];
-    const name = parts[1].trim();
+    const name = normalizeSpaces(parts[1]);
     if (!name) return null;
 
     if (parts.length === 2) {
@@ -140,11 +144,11 @@ export function decodeGreetingSlug(slug: string): DecodedGreeting | null {
     }
 
     if (parts.length === 3) {
-      return { datetime, name, signOff: "From", from: parts[2].trim() };
+      return { datetime, name, signOff: "From", from: normalizeSpaces(parts[2]) };
     }
 
-    const signOff = parts[2].trim() || "From";
-    const from = parts.slice(3).join("|").trim();
+    const signOff = normalizeSpaces(parts[2]) || "From";
+    const from = normalizeSpaces(parts.slice(3).join("|"));
     return { datetime, name, signOff, from };
   } catch {
     return null;

@@ -25,6 +25,7 @@ import {
   encodeGreetingSlug,
   GREETING_SIGNOFFS,
   GREETING_SIGNOFF_CATEGORIES,
+  normalizeSpaces,
 } from "@/lib/greeting"
 
 type ShareGreetingProps = {
@@ -138,8 +139,8 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
 
   async function handleCopy(e: FormEvent) {
     e.preventDefault()
-    const trimmedTo = toName.trim()
-    const trimmedFrom = fromName.trim()
+    const trimmedTo = normalizeSpaces(toName)
+    const trimmedFrom = normalizeSpaces(fromName)
     if (!trimmedTo) return
 
     const slug = encodeGreetingSlug(trimmedTo, trimmedFrom, signOff)
@@ -351,14 +352,14 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
               </Field>
             </FieldGroup>
 
-            {toName.trim() && (
+            {normalizeSpaces(toName) && (
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 text-center">
                 <p className="text-2xl font-bold text-white">
-                  Merry Christmas, {toName.trim()}
+                  Merry Christmas, {normalizeSpaces(toName)}
                 </p>
-                {fromName.trim() && (
+                {normalizeSpaces(fromName) && (
                   <p className="mt-1 text-lg text-zinc-300">
-                    {signOff} {fromName.trim()}
+                    {signOff} {normalizeSpaces(fromName)}
                   </p>
                 )}
               </div>
