@@ -12,6 +12,7 @@ import { Field, FieldGroup } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useState, type FormEvent } from "react"
+import posthog from "posthog-js"
 
 type AskNameProps = {
   open: boolean
@@ -27,6 +28,7 @@ export function AskName({ open, onSubmit }: AskNameProps) {
     if (!trimmedName) return
 
     localStorage.setItem("name", trimmedName)
+    posthog.capture("greeting_personalized")
     setName("")
     onSubmit(trimmedName)
   }
