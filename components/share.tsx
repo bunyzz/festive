@@ -29,16 +29,6 @@ import {
 const EMAIL_COOLDOWN_MS = 60_000
 const SESSION_COOLDOWN_KEY = "festive_email_cooldown_session"
 
-function deriveDisplayNameFromEmail(email: string): string {
-  const localPart = email.split("@")[0] ?? ""
-  const cleaned = localPart.replace(/[._+-]+/g, " ").trim()
-  if (!cleaned) return "Friend"
-  return cleaned
-    .split(/\s+/)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ")
-}
-
 function getStoredCooldownUntil(nameKey: string): number {
   if (typeof window === "undefined") return 0
   try {
@@ -83,6 +73,7 @@ type ShareGreetingProps = {
 export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
   const [open, setOpen] = useState(false)
   const [toName, setToName] = useState("")
+  const [recipientName, setRecipientName] = useState("")
   const [fromName, setFromName] = useState(defaultFrom)
   const [signOff, setSignOff] = useState<string>(GREETING_SIGNOFFS[0])
   const [searchQuery, setSearchQuery] = useState("")
@@ -100,7 +91,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
   const trimmedToInput = toName.trim()
   const isEmailRecipient = trimmedToInput.includes("@")
   const recipientDisplayName = isEmailRecipient
-    ? deriveDisplayNameFromEmail(trimmedToInput)
+    ? recipientName.trim()
     : trimmedToInput
   const cooldownSeconds =
     cooldownUntil > now ? Math.ceil((cooldownUntil - now) / 1000) : 0
@@ -162,6 +153,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
 
   function handleOpen() {
     setFromName(defaultFrom)
+    setRecipientName("")
     setSearchQuery("")
     setDropdownOpen(false)
     setCopied(false)
@@ -307,7 +299,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!trimmedToInput) return
+    if (!trimmedToInput || !recipientDisplayName) return
     if (isEmailRecipient) {
       await handleSendEmail()
     } else {
@@ -373,6 +365,30 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                   className="h-14 rounded-2xl border-white/15 bg-white/[0.04] px-5 text-xl text-white placeholder:text-zinc-500 transition-all focus-visible:border-amber-200/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-amber-200/15 md:text-xl dark:bg-white/[0.04]"
                 />
               </Field>
+
+              {isEmailRecipient && (
+                <Field className="gap-2.5">
+                  <Label
+                    htmlFor="share-recipient-name"
+                    className="text-lg font-medium text-zinc-300"
+                  >
+                    Their name
+                  </Label>
+                  <Input
+                    id="share-recipient-name"
+                    placeholder="e.g. Alex"
+                    value={recipientName}
+                    onChange={(e) => {
+                      setRecipientName(e.target.value)
+                      setCopied(false)
+                      setEmailSent(false)
+                      setEmailError("")
+                    }}
+                    autoComplete="off"
+                    className="h-14 rounded-2xl border-white/15 bg-white/[0.04] px-5 text-xl text-white placeholder:text-zinc-500 transition-all focus-visible:border-amber-200/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-amber-200/15 md:text-xl dark:bg-white/[0.04]"
+                  />
+                </Field>
+              )}
 
               <Field className="gap-2.5">
                 <Label
@@ -514,7 +530,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
               </Field>
             </FieldGroup>
 
-            {trimmedToInput && (
+            {recipientDisplayName && (
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 text-center">
                 <p className="text-2xl font-bold text-white">
                   Merry Christmas, {recipientDisplayName}
@@ -547,7 +563,10 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                 <Button
                   type="submit"
                   disabled={
-                    !trimmedToInput || sendingEmail || cooldownSeconds > 0
+                    !trimmedToInput ||
+                    !recipientDisplayName ||
+                    sendingEmail ||
+                    cooldownSeconds > 0
                   }
                   className="h-14 w-full cursor-pointer rounded-2xl bg-white text-xl font-bold text-black transition-all hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
                 >
@@ -564,7 +583,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                   type="button"
                   variant="outline"
                   onClick={handleCopyLink}
-                  disabled={!trimmedToInput}
+                  disabled={!recipientDisplayName}
                   className="h-14 w-full cursor-pointer rounded-2xl border-white/20 bg-white/[0.06] text-xl font-bold text-white transition-all hover:bg-white/15 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {copied ? "Copied Link!" : "Copy Link"}
