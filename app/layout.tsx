@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Comic_Relief, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -12,6 +12,13 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const comicRelief = Comic_Relief({
+  variable: "--font-comic-relief",
+  weight: ["400", "700"],
+  subsets: ["latin"],
+  adjustFontFallback: false,
+});
+
 export const metadata: Metadata = {
   title: "Merry Christmas",
   description: "A personalized Christmas tree greeting.",
@@ -21,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} dark h-full bg-black antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${comicRelief.variable} dark h-full bg-black antialiased`}
     >
       <body className="min-h-full flex flex-col bg-black text-white">{children}</body>
     </html>

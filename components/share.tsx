@@ -170,7 +170,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           className="overflow-visible rounded-3xl border border-white/10 bg-zinc-950/95 p-9 shadow-[0_0_70px_-15px_rgba(255,217,138,0.22)] ring-0 backdrop-blur-xl sm:max-w-xl"
-          style={{ fontFamily: '"Comic Sans MS", "Comic Sans", cursive' }}
+          style={{ fontFamily: '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive' }}
         >
           <div
             aria-hidden="true"
@@ -183,7 +183,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
             <DialogHeader className="gap-2">
               <DialogTitle
                 className="text-4xl font-bold tracking-tight text-white"
-                style={{ fontFamily: '"Comic Sans MS", "Comic Sans", cursive' }}
+                style={{ fontFamily: '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive' }}
               >
                 Share a tree
               </DialogTitle>

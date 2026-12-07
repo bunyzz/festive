@@ -238,14 +238,14 @@ function TreeContent() {
             <div className="flex flex-col gap-4 text-center md:text-left max-w-xl">
                 <h1
                     className="text-5xl md:text-7xl font-bold leading-tight"
-                    style={{ fontFamily: '"Comic Sans MS", "Comic Sans", cursive' }}
+                    style={{ fontFamily: '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive' }}
                 >
                     Merry Christmas, {name}
                 </h1>
                 {from && (
                     <p
                         className="text-3xl md:text-5xl font-bold text-zinc-300"
-                        style={{ fontFamily: '"Comic Sans MS", "Comic Sans", cursive' }}
+                        style={{ fontFamily: '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive' }}
                     >
                         {signOff || "From"} {from}
                     </p>
