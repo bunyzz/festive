@@ -183,19 +183,19 @@ function TreeContent() {
     }
 
     if (name === undefined) {
-        return <main className="min-h-screen bg-black" />;
+        return <main className="flex-1 bg-black" />;
     }
 
     if (!name) {
         return (
-            <main className="min-h-screen bg-black">
+            <main className="flex-1 bg-black">
                 <AskName open={true} onSubmit={handleNameSubmit} />
             </main>
         );
     }
 
     return (
-        <main className="min-h-screen w-full flex flex-col md:flex-row items-center md:justify-center md:gap-16 md:p-8 bg-black">
+        <main className="flex-1 w-full flex flex-col md:flex-row items-center md:justify-center md:gap-16 md:p-8 bg-black">
             <FestiveOverlay key="festive-overlay" />
 
             <section className="relative min-h-[100svh] w-full flex flex-col items-center justify-center px-4 pt-6 pb-20 md:static md:min-h-0 md:w-auto md:p-0 shrink-0">

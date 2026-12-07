@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Comic_Relief, Geist, Geist_Mono } from "next/font/google";
+import { Footer } from "@/components/footer";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -30,7 +31,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${comicRelief.variable} dark h-full bg-black antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-black text-white">{children}</body>
+      <body className="min-h-full flex flex-col bg-black text-white">
+        {children}
+        <Footer />
+      </body>
     </html>
   );
 }
