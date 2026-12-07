@@ -8,6 +8,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react"
+import posthog from "posthog-js"
 import { Check, ChevronDown, Mail } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -170,6 +171,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     setEmailError("")
     syncCooldown(defaultFrom)
     setOpen(true)
+    posthog.capture("share_dialog_opened")
   }
 
   function selectSignOff(option: string) {
@@ -229,6 +231,8 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
 
     try {
       await navigator.clipboard.writeText(shareUrl)
+      posthog.capture("share_link_copied")
+      posthog.logger.info("share_link_copied")
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2000)
     } catch (err) {

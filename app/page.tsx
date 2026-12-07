@@ -9,6 +9,7 @@ import { ShareGreeting } from "@/components/share";
 import { FestiveOverlay } from "@/components/christmas";
 import { Button } from "@/components/ui/button";
 import { decodeGreetingSlug, encodeGreetingSlug } from "@/lib/greeting";
+import posthog from "posthog-js";
 
 const nameListeners = new Set<() => void>();
 
@@ -145,11 +146,13 @@ function TreeContent() {
 
         loadTreeFromPython()
             .then((result) => {
+                posthog.logger.info("tree_renderer_ready");
                 if (!cancelled) {
                     setOutput(result);
                 }
             })
             .catch((err) => {
+                posthog.logger.error("tree_renderer_failed");
                 console.error("Python execution failed:", err);
                 if (!cancelled) {
                     setError(
