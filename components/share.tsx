@@ -25,8 +25,10 @@ import {
   encodeGreetingSlug,
   GREETING_SIGNOFFS,
   GREETING_SIGNOFF_CATEGORIES,
+  MAX_NAME_LENGTH,
   normalizeSpaces,
   sanitizeEnglishText,
+  sanitizeNameInput,
 } from "@/lib/greeting"
 
 type ShareGreetingProps = {
@@ -36,7 +38,7 @@ type ShareGreetingProps = {
 export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
   const [open, setOpen] = useState(false)
   const [toName, setToName] = useState("")
-  const [fromName, setFromName] = useState(() => sanitizeEnglishText(defaultFrom))
+  const [fromName, setFromName] = useState(() => sanitizeNameInput(defaultFrom))
   const [signOff, setSignOff] = useState<string>(GREETING_SIGNOFFS[0])
   const [searchQuery, setSearchQuery] = useState("")
   const [dropdownOpen, setDropdownOpen] = useState(false)
@@ -83,7 +85,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
   }, [highlightedIndex, dropdownOpen, filteredSignOffs.length])
 
   function handleOpen() {
-    setFromName(sanitizeEnglishText(defaultFrom))
+    setFromName(sanitizeNameInput(defaultFrom))
     setSearchQuery("")
     setDropdownOpen(false)
     setCopied(false)
@@ -140,8 +142,8 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
 
   async function handleCopy(e: FormEvent) {
     e.preventDefault()
-    const trimmedTo = normalizeSpaces(sanitizeEnglishText(toName))
-    const trimmedFrom = normalizeSpaces(sanitizeEnglishText(fromName))
+    const trimmedTo = normalizeSpaces(sanitizeNameInput(toName))
+    const trimmedFrom = normalizeSpaces(sanitizeNameInput(fromName))
     if (!trimmedTo) return
 
     const slug = encodeGreetingSlug(trimmedTo, trimmedFrom, signOff)
@@ -206,8 +208,9 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                   id="share-to"
                   placeholder="e.g. Alex"
                   value={toName}
+                  maxLength={MAX_NAME_LENGTH}
                   onChange={(e) => {
-                    setToName(sanitizeEnglishText(e.target.value))
+                    setToName(sanitizeNameInput(e.target.value))
                     setCopied(false)
                   }}
                   autoComplete="off"
@@ -343,8 +346,9 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                   id="share-from"
                   placeholder="e.g. Sam"
                   value={fromName}
+                  maxLength={MAX_NAME_LENGTH}
                   onChange={(e) => {
-                    setFromName(sanitizeEnglishText(e.target.value))
+                    setFromName(sanitizeNameInput(e.target.value))
                     setCopied(false)
                   }}
                   autoComplete="off"

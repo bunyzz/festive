@@ -12,6 +12,11 @@ import { Field, FieldGroup } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useState, type FormEvent } from "react"
+import {
+  MAX_NAME_LENGTH,
+  normalizeSpaces,
+  sanitizeNameInput,
+} from "@/lib/greeting"
 
 type AskNameProps = {
   open: boolean
@@ -23,7 +28,7 @@ export function AskName({ open, onSubmit }: AskNameProps) {
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    const trimmedName = name.trim()
+    const trimmedName = normalizeSpaces(sanitizeNameInput(name))
     if (!trimmedName) return
 
     localStorage.setItem("name", trimmedName)
@@ -69,7 +74,8 @@ export function AskName({ open, onSubmit }: AskNameProps) {
                 name="name"
                 placeholder="e.g. Greggory heffley"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                maxLength={MAX_NAME_LENGTH}
+                onChange={(e) => setName(sanitizeNameInput(e.target.value))}
                 autoComplete="off"
                 autoFocus
                 className="h-16 rounded-2xl border-white/15 bg-white/[0.04] px-5 text-2xl text-white placeholder:text-zinc-500 transition-all focus-visible:border-amber-200/60 focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-amber-200/15 md:text-2xl dark:bg-white/[0.04]"
@@ -79,7 +85,7 @@ export function AskName({ open, onSubmit }: AskNameProps) {
 
           <Button
             type="submit"
-            disabled={!name.trim()}
+            disabled={!normalizeSpaces(name)}
             className="h-14 w-full cursor-pointer rounded-2xl bg-white text-xl font-bold text-black transition-all hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"
           >
             See My Tree

@@ -90,8 +90,14 @@ export type DecodedGreeting = {
   from: string;
 };
 
+export const MAX_NAME_LENGTH = 96;
+
 export function sanitizeEnglishText(value: string): string {
   return value.replace(/[^A-Za-z0-9 '.,&-]/g, "");
+}
+
+export function sanitizeNameInput(value: string): string {
+  return sanitizeEnglishText(value).slice(0, MAX_NAME_LENGTH);
 }
 
 export function normalizeSpaces(value: string): string {
@@ -104,8 +110,14 @@ export function encodeGreetingSlug(
   signOff = "From",
   date = new Date()
 ): string {
-  const trimmedName = normalizeSpaces(name);
-  const trimmedFrom = normalizeSpaces(from);
+  const trimmedName = normalizeSpaces(sanitizeEnglishText(name)).slice(
+    0,
+    MAX_NAME_LENGTH
+  );
+  const trimmedFrom = normalizeSpaces(sanitizeEnglishText(from)).slice(
+    0,
+    MAX_NAME_LENGTH
+  );
   const trimmedSignOff = normalizeSpaces(signOff) || "From";
 
   const payload = trimmedFrom
