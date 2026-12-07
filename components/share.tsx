@@ -27,8 +27,6 @@ import {
   GREETING_SIGNOFF_CATEGORIES,
   MAX_NAME_LENGTH,
   normalizeSpaces,
-  sanitizeEnglishText,
-  sanitizeNameInput,
 } from "@/lib/greeting"
 
 type ShareGreetingProps = {
@@ -38,7 +36,9 @@ type ShareGreetingProps = {
 export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
   const [open, setOpen] = useState(false)
   const [toName, setToName] = useState("")
-  const [fromName, setFromName] = useState(() => sanitizeNameInput(defaultFrom))
+  const [fromName, setFromName] = useState(() =>
+    defaultFrom.slice(0, MAX_NAME_LENGTH)
+  )
   const [signOff, setSignOff] = useState<string>(GREETING_SIGNOFFS[0])
   const [searchQuery, setSearchQuery] = useState("")
   const [dropdownOpen, setDropdownOpen] = useState(false)
@@ -85,7 +85,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
   }, [highlightedIndex, dropdownOpen, filteredSignOffs.length])
 
   function handleOpen() {
-    setFromName(sanitizeNameInput(defaultFrom))
+    setFromName(defaultFrom.slice(0, MAX_NAME_LENGTH))
     setSearchQuery("")
     setDropdownOpen(false)
     setCopied(false)
@@ -142,8 +142,8 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
 
   async function handleCopy(e: FormEvent) {
     e.preventDefault()
-    const trimmedTo = normalizeSpaces(sanitizeNameInput(toName))
-    const trimmedFrom = normalizeSpaces(sanitizeNameInput(fromName))
+    const trimmedTo = normalizeSpaces(toName).slice(0, MAX_NAME_LENGTH)
+    const trimmedFrom = normalizeSpaces(fromName).slice(0, MAX_NAME_LENGTH)
     if (!trimmedTo) return
 
     const slug = encodeGreetingSlug(trimmedTo, trimmedFrom, signOff)
@@ -210,7 +210,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                   value={toName}
                   maxLength={MAX_NAME_LENGTH}
                   onChange={(e) => {
-                    setToName(sanitizeNameInput(e.target.value))
+                    setToName(e.target.value.slice(0, MAX_NAME_LENGTH))
                     setCopied(false)
                   }}
                   autoComplete="off"
@@ -256,7 +256,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                     }}
                     onChange={(e) => {
                       shouldScrollRef.current = true
-                      setSearchQuery(sanitizeEnglishText(e.target.value))
+                      setSearchQuery(e.target.value)
                       setDropdownOpen(true)
                       setHighlightedIndex(0)
                     }}
@@ -348,7 +348,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                   value={fromName}
                   maxLength={MAX_NAME_LENGTH}
                   onChange={(e) => {
-                    setFromName(sanitizeNameInput(e.target.value))
+                    setFromName(e.target.value.slice(0, MAX_NAME_LENGTH))
                     setCopied(false)
                   }}
                   autoComplete="off"

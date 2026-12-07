@@ -233,7 +233,7 @@ function TreeContent() {
                             </style>
                             ${output}
                         `}
-                        className="w-[92vw] h-[75svh] min-h-[420px] md:w-[90vw] md:max-w-[760px] md:h-[82vh] md:min-h-[520px] rounded-lg bg-transparent pointer-events-none"
+                        className="w-[78vw] h-[58svh] min-h-[320px] md:w-[44vw] md:max-w-[520px] md:h-[62vh] md:min-h-[380px] rounded-lg bg-transparent pointer-events-none"
                     />
                 )}
                 <div
