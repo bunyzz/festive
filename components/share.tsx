@@ -201,7 +201,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                     <ul
                       id="greeting-options-list"
                       role="listbox"
-                      className="absolute z-50 mt-2 max-h-56 w-full overflow-y-auto rounded-2xl border border-white/15 bg-zinc-900/95 p-1.5 shadow-2xl backdrop-blur-xl"
+                      className="absolute z-50 mt-2 max-h-56 w-full overflow-y-auto rounded-2xl border border-white/15 bg-zinc-900/95 p-1.5 shadow-2xl backdrop-blur-xl [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                     >
                       {filteredSignOffs.length === 0 ? (
                         <li className="px-4 py-3 text-base text-zinc-400">
