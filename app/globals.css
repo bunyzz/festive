@@ -2,8 +2,13 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 body {
-  overflow-y: hidden; /* Hide vertical scrollbar */
+  overflow-y: auto;
   overflow-x: hidden; /* Hide horizontal scrollbar */
+}
+@media (min-width: 768px) {
+  body {
+    overflow-y: hidden; /* Hide vertical scrollbar */
+  }
 }
 @custom-variant dark (&:is(.dark *));
 

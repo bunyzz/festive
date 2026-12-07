@@ -5,12 +5,13 @@
 import { useState, useEffect, useSyncExternalStore, Suspense } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import posthog from "posthog-js";
+import { ChevronDown } from "lucide-react";
 import { AskName } from "@/components/name";
 import { ShareGreeting } from "@/components/share";
 import { FestiveOverlay } from "@/components/christmas";
 import { Button } from "@/components/ui/button";
 import { decodeGreetingSlug, encodeGreetingSlug } from "@/lib/greeting";
-
+import { loadingUI } from "@/components/loading"
 const nameListeners = new Set<() => void>();
 
 function subscribeName(callback: () => void) {
@@ -110,7 +111,7 @@ function loadTreeFromPython(): Promise<string> {
 }
 export default function TreePage() {
     return (
-        <Suspense fallback={<div>Loading tree...</div>}>
+        <Suspense fallback={<div></div>}>
             <TreeContent />
         </Suspense>
     );
@@ -192,10 +193,10 @@ function TreeContent() {
     }
 
     return (
-        <main className="min-h-screen w-full flex flex-col md:flex-row items-center justify-center gap-8 md:gap-16 p-8 bg-black">
+        <main className="min-h-screen w-full flex flex-col md:flex-row items-center md:justify-center md:gap-16 md:p-8 bg-black">
             <FestiveOverlay key="festive-overlay" />
 
-            <div className="flex flex-col items-center justify-center shrink-0">
+            <section className="relative min-h-[100svh] w-full flex flex-col items-center justify-center px-4 pt-6 pb-20 md:static md:min-h-0 md:w-auto md:p-0 shrink-0">
                 {error && (
                     <pre className="w-full max-w-2xl overflow-auto whitespace-pre-wrap rounded-lg bg-red-500/10 p-4 text-sm text-red-500">
                         {error}
@@ -230,12 +231,19 @@ function TreeContent() {
                             </style>
                             ${output}
                         `}
-                        className="w-[90vw] max-w-[760px] h-[82vh] min-h-[520px] rounded-lg bg-transparent"
+                        className="w-[92vw] h-[75svh] min-h-[420px] md:w-[90vw] md:max-w-[760px] md:h-[82vh] md:min-h-[520px] rounded-lg bg-transparent pointer-events-none"
                     />
                 )}
-            </div>
+                <div
+                    aria-hidden="true"
+                    className="md:hidden absolute bottom-20 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-zinc-400 animate-bounce pointer-events-none"
+                >
+                    <span className="text-xs tracking-wide">Scroll for message</span>
+                    <ChevronDown className="size-4" />
+                </div>
+            </section>
 
-            <div className="flex flex-col gap-4 text-center md:text-left max-w-xl">
+            <section className="min-h-[55svh] w-full flex flex-col items-center justify-center md:items-start md:min-h-0 md:w-auto gap-4 text-center md:text-left max-w-xl px-6 py-12 pb-28 md:p-0">
                 <h1
                     className="text-5xl md:text-7xl font-bold leading-tight"
                     style={{ fontFamily: '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive' }}
@@ -250,7 +258,7 @@ function TreeContent() {
                         {signOff || "From"} {from}
                     </p>
                 )}
-            </div>
+            </section>
 
             <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3">
                 <ShareGreeting defaultFrom={storedName || name} />
