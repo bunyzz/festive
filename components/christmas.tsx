@@ -29,6 +29,7 @@ const PINE_TONES = [
 const SVG_HEIGHT = 160;
 const PIN_Y = 24;
 const GRAVITY = 0.54;
+const REFERENCE_REST_LENGTH = 38;
 const MAX_STRETCH = 24;
 const PHYSICS_SUBSTEPS = 3;
 
@@ -324,6 +325,7 @@ function createFlake(width: number, height: number, randomY: boolean): Flake {
 
 export function FestiveOverlay() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
   const ornamentBodiesRef = useRef<Map<number, OrnamentPhysicsBody>>(new Map());
   const ornamentStringRefs = useRef<Map<number, SVGPathElement>>(new Map());
   const ornamentBodyRefs = useRef<Map<number, SVGGElement>>(new Map());
@@ -349,10 +351,17 @@ export function FestiveOverlay() {
       const restLength = o.stringLength + o.radius;
       const existing = bodies.get(o.id);
       if (existing) {
+        const prevRest = existing.restLength;
         existing.anchorX = o.x;
         existing.anchorY = o.y;
         existing.restLength = restLength;
         existing.radius = o.radius;
+        existing.phase = o.phase;
+        if (!existing.dragging && prevRest > 0 && prevRest !== restLength) {
+          const ratio = restLength / prevRest;
+          existing.px *= ratio;
+          existing.py *= ratio;
+        }
       } else {
         bodies.set(o.id, {
           id: o.id,
@@ -416,11 +425,27 @@ export function FestiveOverlay() {
       }
     };
 
+    const getRelativePointer = (e: PointerEvent, body: OrnamentPhysicsBody) => {
+      const svg = svgRef.current;
+      if (svg) {
+        const rect = svg.getBoundingClientRect();
+        const scaleX = rect.width > 0 ? viewportWidth / rect.width : 1;
+        const scaleY = rect.height > 0 ? SVG_HEIGHT / rect.height : 1;
+        return {
+          relX: (e.clientX - rect.left) * scaleX - body.anchorX,
+          relY: (e.clientY - rect.top) * scaleY - body.anchorY,
+        };
+      }
+      return {
+        relX: e.clientX - body.anchorX,
+        relY: e.clientY - body.anchorY,
+      };
+    };
+
     const onPointerMove = (e: PointerEvent) => {
       for (const body of bodies.values()) {
         if (!body.dragging || body.pointerId !== e.pointerId) continue;
-        const relX = e.clientX - body.anchorX;
-        const relY = e.clientY - body.anchorY;
+        const { relX, relY } = getRelativePointer(e, body);
         const dist = Math.hypot(relX, relY);
 
         let tx = relX;
@@ -479,11 +504,13 @@ export function FestiveOverlay() {
           body.vy = Math.max(-24, Math.min(24, body.vy * 0.5 + instVy * 0.5));
         } else {
           const damping = prefersReducedMotion ? 0.94 : 0.991;
+          // Scale gravity with restLength so every bauble and star swings with identical gravity feel
+          const effectiveGravity =
+            GRAVITY * (body.restLength / REFERENCE_REST_LENGTH);
           for (let s = 0; s < PHYSICS_SUBSTEPS; s++) {
-            body.vy += GRAVITY * stepDt;
+            body.vy += effectiveGravity * stepDt;
             if (!prefersReducedMotion) {
-              body.vx +=
-                Math.sin(now * 0.0013 + body.phase) * 0.006 * stepDt;
+              body.vx += Math.sin(now * 0.0013) * 0.004 * stepDt;
             }
 
             body.px += body.vx * stepDt;
@@ -557,7 +584,7 @@ export function FestiveOverlay() {
       window.removeEventListener("pointerup", releasePointer);
       window.removeEventListener("pointercancel", releasePointer);
     };
-  }, [ornaments, prefersReducedMotion]);
+  }, [ornaments, prefersReducedMotion, viewportWidth]);
 
   const handleOrnamentPointerDown = (
     id: number,
@@ -573,8 +600,16 @@ export function FestiveOverlay() {
       // Ignore pointer capture errors on unsupported devices
     }
 
-    const relX = e.clientX - body.anchorX;
-    const relY = e.clientY - body.anchorY;
+    const svg = svgRef.current;
+    let relX = e.clientX - body.anchorX;
+    let relY = e.clientY - body.anchorY;
+    if (svg) {
+      const rect = svg.getBoundingClientRect();
+      const scaleX = rect.width > 0 ? viewportWidth / rect.width : 1;
+      const scaleY = rect.height > 0 ? SVG_HEIGHT / rect.height : 1;
+      relX = (e.clientX - rect.left) * scaleX - body.anchorX;
+      relY = (e.clientY - rect.top) * scaleY - body.anchorY;
+    }
     const dist = Math.hypot(relX, relY);
 
     body.dragging = true;
@@ -652,8 +687,6 @@ export function FestiveOverlay() {
 
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       if (prevWidth > 0 && prevHeight > 0) {
@@ -749,74 +782,85 @@ export function FestiveOverlay() {
   }, [prefersReducedMotion]);
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.65, ease: "easeOut" }}
-      className="pointer-events-none fixed inset-0 z-30 overflow-hidden"
-    >
-      {/* Cozy winter ambient glow: warm candlelight top */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0"
-        style={{
-          backgroundImage: [
-            "radial-gradient(ellipse 68% 36% at 50% -6%, rgba(255, 210, 132, 0.15), transparent 68%)",
-            "radial-gradient(ellipse 42% 24% at 14% 0%, rgba(242, 118, 112, 0.085), transparent 66%)",
-            "radial-gradient(ellipse 42% 24% at 86% 0%, rgba(114, 220, 169, 0.08), transparent 66%)",
-          ].join(", "),
-        }}
-      />
-
-      {/* Quiet twinkling winter sky starlight glints */}
-      {SKY_SPARKLES.map((star) => (
-        <svg
-          key={star.id}
-          aria-hidden="true"
-          viewBox="0 0 16 16"
-          width={star.size}
-          height={star.size}
-          className={
-            prefersReducedMotion
-              ? "absolute opacity-40"
-              : "festive-sparkle absolute"
-          }
-          style={{
-            left: star.left,
-            top: star.top,
-            ...(prefersReducedMotion
-              ? undefined
-              : {
-                  animationDuration: `${star.duration}s`,
-                  animationDelay: `${star.delay}s`,
-                }),
-          }}
-        >
-          <path
-            d="M8 0.8 L9.3 6.7 L15.2 8 L9.3 9.3 L8 15.2 L6.7 9.3 L0.8 8 L6.7 6.7 Z"
-            fill="#fff1cf"
-          />
-        </svg>
-      ))}
-
-      {/* Mixed Soft Bokeh & Crystalline Canvas Snowfall */}
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className="absolute inset-0 h-full w-full"
-      />
-
-      {/* Evergreen Garland, Holly Pins, Physics-Driven Draggable Ornaments & Vintage C9 Lights */}
-      <svg
-        aria-hidden="true"
-        width={viewportWidth}
-        height={SVG_HEIGHT}
-        viewBox={`0 0 ${viewportWidth} ${SVG_HEIGHT}`}
-        preserveAspectRatio="xMidYMin meet"
-        style={{ height: SVG_HEIGHT }}
-        className="pointer-events-none absolute inset-x-0 top-0 w-full overflow-visible"
+    <>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.65, ease: "easeOut" }}
+        className="pointer-events-none fixed inset-0 z-10 overflow-hidden"
       >
+        {/* Cozy winter ambient glow: warm candlelight top */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{
+            backgroundImage: [
+              "radial-gradient(ellipse 68% 36% at 50% -6%, rgba(255, 210, 132, 0.15), transparent 68%)",
+              "radial-gradient(ellipse 42% 24% at 14% 0%, rgba(242, 118, 112, 0.085), transparent 66%)",
+              "radial-gradient(ellipse 42% 24% at 86% 0%, rgba(114, 220, 169, 0.08), transparent 66%)",
+            ].join(", "),
+          }}
+        />
+
+        {/* Quiet twinkling winter sky starlight glints */}
+        {SKY_SPARKLES.map((star) => (
+          <svg
+            key={star.id}
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            width={star.size}
+            height={star.size}
+            className={
+              prefersReducedMotion
+                ? "absolute opacity-40"
+                : "festive-sparkle absolute"
+            }
+            style={{
+              left: star.left,
+              top: star.top,
+              ...(prefersReducedMotion
+                ? undefined
+                : {
+                    animationDuration: `${star.duration}s`,
+                    animationDelay: `${star.delay}s`,
+                  }),
+            }}
+          >
+            <path
+              d="M8 0.8 L9.3 6.7 L15.2 8 L9.3 9.3 L8 15.2 L6.7 9.3 L0.8 8 L6.7 6.7 Z"
+              fill="#fff1cf"
+            />
+          </svg>
+        ))}
+
+        {/* Mixed Soft Bokeh & Crystalline Canvas Snowfall */}
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full"
+        />
+      </motion.div>
+
+      {/* Evergreen Garland, Holly Pins, Physics-Driven Draggable Ornaments & Vintage C9 Lights anchored to top of page */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.65, ease: "easeOut" }}
+        className="pointer-events-none absolute inset-x-0 top-0 z-30 overflow-x-clip"
+        style={{ height: SVG_HEIGHT }}
+      >
+        <svg
+          ref={svgRef}
+          aria-hidden="true"
+          width={viewportWidth}
+          height={SVG_HEIGHT}
+          viewBox={`0 0 ${viewportWidth} ${SVG_HEIGHT}`}
+          preserveAspectRatio="xMidYMin meet"
+          style={{ height: SVG_HEIGHT }}
+          className="pointer-events-none block w-full overflow-visible"
+        >
         <defs>
           <radialGradient id="festive-glow-gold">
             <stop offset="0%" stopColor="#ffe194" stopOpacity="0.76" />
@@ -1103,6 +1147,7 @@ export function FestiveOverlay() {
           );
         })}
       </svg>
-    </motion.div>
+      </motion.div>
+    </>
   );
 }

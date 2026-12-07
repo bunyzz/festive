@@ -28,7 +28,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  viewportFit: "cover",
   themeColor: "#000000",
   colorScheme: "dark",
 };
@@ -39,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${comicRelief.variable} dark bg-black antialiased`}
     >
-      <body className="min-h-dvh flex flex-col bg-black text-white">
+      <body className="min-h-svh flex flex-col bg-black text-white">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-black focus:outline-none focus:ring-2 focus:ring-amber-300"

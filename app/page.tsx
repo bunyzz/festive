@@ -238,13 +238,13 @@ function TreeContent() {
     return (
         <main
             id="main-content"
-            className="flex-1 w-full flex flex-col desktop:flex-row items-center desktop:justify-center desktop:gap-16 desktop:px-8 desktop:py-16 bg-black"
+            className="relative flex-1 w-full flex flex-col desktop:flex-row items-center desktop:justify-center desktop:gap-16 desktop:px-8 desktop:py-16 bg-black"
         >
             <FestiveOverlay key="festive-overlay" />
 
             <section
                 aria-label="Christmas tree"
-                className="relative min-h-[100svh] w-full flex flex-col items-center justify-center gap-4 px-4 pt-16 pb-20 desktop:static desktop:min-h-0 desktop:w-auto desktop:p-0 shrink-0"
+                className="relative z-20 min-h-[100svh] [@media(max-height:560px)]:min-h-0 [@media(max-height:560px)]:pt-14 [@media(max-height:560px)]:pb-8 w-full flex flex-col items-center justify-center gap-4 px-4 pt-16 pb-16 desktop:static desktop:min-h-0 desktop:w-auto desktop:p-0 shrink-0"
             >
                 {error && (
                     <div
@@ -271,7 +271,7 @@ function TreeContent() {
                     <div
                         role="status"
                         aria-live="polite"
-                        className="flex w-[min(86vw,440px)] h-[clamp(180px,54svh,440px)] desktop:w-[min(44vw,520px)] desktop:h-[clamp(340px,62vh,560px)] items-center justify-center text-zinc-400"
+                        className="flex w-[min(90vw,480px)] h-[clamp(300px,68svh,480px)] desktop:w-[min(44vw,520px)] desktop:h-[clamp(340px,62vh,560px)] items-center justify-center text-zinc-400"
                     >
                         <span className="text-base desktop:text-lg">
                             Decorating your tree...
@@ -282,10 +282,17 @@ function TreeContent() {
                     <iframe
                         title="Decorated ASCII Christmas tree"
                         sandbox=""
+                        style={{ colorScheme: "dark" }}
                         srcDoc={`
+                            <meta name="color-scheme" content="dark" />
                             <style>
+                                :root {
+                                    color-scheme: dark;
+                                }
+
                                 html, body {
                                     background: transparent !important;
+                                    background-color: transparent !important;
                                     margin: 0;
                                     padding: 0;
                                     width: 100%;
@@ -300,14 +307,14 @@ function TreeContent() {
                                 }
 
                                 pre, code {
-                                    font-size: min(4.8vh, 5.5vw) !important;
+                                    font-size: min(5.2vh, 6.1vw) !important;
                                     line-height: 1.15 !important;
                                     margin: 0 !important;
                                 }
                             </style>
                             ${output}
                         `}
-                        className="w-[min(86vw,440px)] h-[clamp(180px,54svh,440px)] desktop:w-[min(44vw,520px)] desktop:h-[clamp(340px,62vh,560px)] rounded-lg bg-transparent pointer-events-none"
+                        className="w-[min(90vw,480px)] h-[clamp(300px,68svh,480px)] desktop:w-[min(44vw,520px)] desktop:h-[clamp(340px,62vh,560px)] rounded-lg bg-transparent pointer-events-none"
                     />
                 )}
                 <button
@@ -325,7 +332,7 @@ function TreeContent() {
             <section
                 id="greeting-message"
                 aria-label="Greeting message"
-                className="min-h-[55svh] w-full flex flex-col items-center justify-center desktop:items-start desktop:min-h-0 desktop:w-auto gap-4 text-center desktop:text-left max-w-xl px-6 py-10 pb-24 desktop:p-0"
+                className="relative z-20 min-h-[55svh] [@media(max-height:560px)]:min-h-[45svh] w-full flex flex-col items-center justify-center desktop:items-start desktop:min-h-0 desktop:w-auto gap-4 text-center desktop:text-left max-w-xl px-6 py-10 pb-20 desktop:p-0"
             >
                 <h1
                     className="max-w-full break-words text-4xl sm:text-5xl desktop:text-7xl font-bold leading-tight"
@@ -346,7 +353,7 @@ function TreeContent() {
             <div
                 role="region"
                 aria-label="Greeting actions"
-                className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-[calc(1rem+env(safe-area-inset-right))] z-40 flex items-center gap-2.5 desktop:bottom-6 desktop:right-6 desktop:gap-3"
+                className="fixed bottom-4 right-4 z-40 flex items-center gap-2.5 desktop:bottom-6 desktop:right-6 desktop:gap-3"
             >
                 <ShareGreeting defaultFrom={storedName || name} />
                 <Button

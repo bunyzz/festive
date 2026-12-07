@@ -68,7 +68,7 @@ export function Footer() {
 
   return (
     <>
-      <footer className="relative z-40 w-full border-t border-white/10 bg-black/80 px-6 py-4 pb-[calc(4.75rem+env(safe-area-inset-bottom))] desktop:pb-4">
+      <footer className="relative z-20 w-full border-t border-white/10 bg-black px-6 py-4 pb-16 desktop:pb-4">
         <div className="mx-auto flex max-w-5xl items-center justify-center">
           <button
             type="button"

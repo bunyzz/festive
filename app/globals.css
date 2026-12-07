@@ -16,6 +16,7 @@ html {
 html,
 body {
   overflow-x: clip; /* Prevent horizontal overflow without trapping vertical scroll */
+  overscroll-behavior-y: none; /* Prevent iOS rubber-band overscroll past the footer */
 }
 
 @custom-variant dark (&:is(.dark *));
