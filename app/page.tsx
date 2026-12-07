@@ -11,7 +11,7 @@ import { ShareGreeting } from "@/components/share";
 import { FestiveOverlay } from "@/components/christmas";
 import { Button } from "@/components/ui/button";
 import { decodeGreetingSlug, encodeGreetingSlug } from "@/lib/greeting";
-import { loadingUI } from "@/components/loading"
+
 const nameListeners = new Set<() => void>();
 
 function subscribeName(callback: () => void) {
@@ -111,7 +111,9 @@ function loadTreeFromPython(): Promise<string> {
 }
 export default function TreePage() {
     return (
-        <Suspense fallback={loadingUI()}>
+        <Suspense fallback={<p>
+            Loading
+        </p>}>
             <TreeContent />
         </Suspense>
     );
