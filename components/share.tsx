@@ -20,6 +20,7 @@ import {
   Sparkles,
   User,
 } from "lucide-react"
+import { motion, useReducedMotion } from "framer-motion"
 import posthog from "posthog-js"
 import { Button } from "@/components/ui/button"
 import {
@@ -44,6 +45,55 @@ type ShareGreetingProps = {
   defaultFrom: string
 }
 
+type RollState = {
+  id: number
+  items: string[]
+  target: string
+}
+
+function buildSignOffReel(current: string, target: string): string[] {
+  const total = GREETING_SIGNOFFS.length
+  if (total <= 1 || current === target) {
+    return [target]
+  }
+
+  const currentIdx = Math.max(0, GREETING_SIGNOFFS.indexOf(current))
+  const targetIdx = GREETING_SIGNOFFS.indexOf(target)
+  if (targetIdx === -1) {
+    return [current, target]
+  }
+
+  const forwardDist = (targetIdx - currentIdx + total) % total
+
+  if (forwardDist >= 12 && forwardDist <= 22) {
+    const items: string[] = []
+    for (let step = 0; step <= forwardDist; step++) {
+      items.push(GREETING_SIGNOFFS[(currentIdx + step) % total])
+    }
+    return items
+  }
+
+  const leadOutCount = 3
+  const leadInCount = 14
+  const items: string[] = []
+
+  for (let step = 0; step <= leadOutCount; step++) {
+    const idx = (currentIdx + step) % total
+    if (step > 0 && idx === targetIdx) break
+    items.push(GREETING_SIGNOFFS[idx])
+  }
+
+  for (let offset = leadInCount; offset >= 0; offset--) {
+    const idx = (targetIdx - offset + total) % total
+    const option = GREETING_SIGNOFFS[idx]
+    if (items[items.length - 1] !== option) {
+      items.push(option)
+    }
+  }
+
+  return items
+}
+
 function subscribeNoop() {
   return () => {}
 }
@@ -62,7 +112,6 @@ async function copyTextWithFallback(text: string): Promise<boolean> {
       await navigator.clipboard.writeText(text)
       return true
     } catch {
-      // Fall back to execCommand below for restricted/mobile webviews
     }
   }
 
@@ -99,11 +148,21 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
   const [copied, setCopied] = useState(false)
   const [statusMessage, setStatusMessage] = useState("")
   const [fallbackUrl, setFallbackUrl] = useState("")
+  const [rollState, setRollState] = useState<RollState | null>(null)
+  const [rollingPreviewIndex, setRollingPreviewIndex] = useState(0)
   const optionRefs = useRef<(HTMLLIElement | null)[]>([])
   const comboboxRef = useRef<HTMLDivElement>(null)
   const greetingInputRef = useRef<HTMLInputElement>(null)
   const shouldScrollRef = useRef(false)
   const copiedTimeoutRef = useRef<number | null>(null)
+  const rollIdRef = useRef(0)
+  const lastPreviewIndexRef = useRef(0)
+  const prefersReducedMotion = useReducedMotion()
+
+  const isRolling = rollState !== null
+  const displayedSignOff = rollState
+    ? (rollState.items[rollingPreviewIndex] ?? rollState.target)
+    : signOff
 
   const canNativeShare = useSyncExternalStore(
     subscribeNoop,
@@ -176,6 +235,8 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
   }, [])
 
   function handleOpen() {
+    rollIdRef.current += 1
+    setRollState(null)
     setFromName(defaultFrom.slice(0, MAX_NAME_LENGTH))
     setSearchQuery("")
     setDropdownOpen(false)
@@ -186,15 +247,40 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     posthog.capture("share_dialog_opened")
   }
 
-  function buildShareData() {
+  function handleDialogOpenChange(nextOpen: boolean) {
+    if (!nextOpen && rollState) {
+      rollIdRef.current += 1
+      setSignOff(rollState.target)
+      setRollState(null)
+    }
+    setOpen(nextOpen)
+  }
+
+  function commitActiveRoll(): string {
+    if (!rollState) return signOff
+    const target = rollState.target
+    rollIdRef.current += 1
+    setRollState(null)
+    setSignOff(target)
+    posthog.capture("greeting_style_selected", {
+      sign_off: target,
+      method: "random",
+    })
+    return target
+  }
+
+  function buildShareData(overrideSignOff?: string) {
     if (!trimmedTo) return null
 
-    const slug = encodeGreetingSlug(trimmedTo, trimmedFrom, signOff)
+    const activeSignOff = overrideSignOff ?? (rollState ? rollState.target : signOff)
+    const slug = encodeGreetingSlug(trimmedTo, trimmedFrom, activeSignOff)
     const shareUrl = `${window.location.origin}/${slug}`
-    return { trimmedTo, trimmedFrom, shareUrl }
+    return { trimmedTo, trimmedFrom, signOff: activeSignOff, shareUrl }
   }
 
   function selectSignOff(option: string) {
+    rollIdRef.current += 1
+    setRollState(null)
     posthog.capture("greeting_style_selected", { sign_off: option })
     setSignOff(option)
     setSearchQuery("")
@@ -203,25 +289,56 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     setFallbackUrl("")
   }
 
+  function finishRoll(rollId: number, target: string) {
+    if (rollIdRef.current !== rollId) return
+    setRollState(null)
+    setSignOff(target)
+    posthog.capture("greeting_style_selected", {
+      sign_off: target,
+      method: "random",
+    })
+    setStatusMessage(`Selected greeting style: ${target}`)
+  }
+
   function handleRandomizeSignOff() {
+    const currentVisible = rollState
+      ? (rollState.items[rollingPreviewIndex] ?? rollState.target)
+      : signOff
+    const excluded = rollState ? rollState.target : signOff
     const candidates =
       GREETING_SIGNOFFS.length > 1
-        ? GREETING_SIGNOFFS.filter((o) => o !== signOff)
+        ? GREETING_SIGNOFFS.filter((o) => o !== excluded && o !== currentVisible)
         : GREETING_SIGNOFFS
-    const picked = candidates[Math.floor(Math.random() * candidates.length)]
-    if (picked) {
+    const pool = candidates.length > 0 ? candidates : GREETING_SIGNOFFS
+    const picked = pool[Math.floor(Math.random() * pool.length)]
+    if (!picked) return
+
+    setSearchQuery("")
+    setDropdownOpen(false)
+    setCopied(false)
+    setFallbackUrl("")
+
+    if (prefersReducedMotion) {
       selectSignOff(picked)
       setStatusMessage(`Selected greeting style: ${picked}`)
+      return
     }
+
+    const items = buildSignOffReel(currentVisible, picked)
+    const nextId = ++rollIdRef.current
+    lastPreviewIndexRef.current = 0
+    setRollingPreviewIndex(0)
+    setRollState({ id: nextId, items, target: picked })
   }
 
   function toggleDropdown() {
+    const activeSignOff = commitActiveRoll()
     if (dropdownOpen) {
       setDropdownOpen(false)
       setSearchQuery("")
       return
     }
-    const currentIdx = Math.max(0, GREETING_SIGNOFFS.indexOf(signOff))
+    const currentIdx = Math.max(0, GREETING_SIGNOFFS.indexOf(activeSignOff))
     shouldScrollRef.current = true
     setDropdownOpen(true)
     setSearchQuery("")
@@ -272,20 +389,22 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
   }
 
   function handlePreviewLink() {
-    const data = buildShareData()
+    const activeSignOff = commitActiveRoll()
+    const data = buildShareData(activeSignOff)
     if (!data) return
     window.open(data.shareUrl, "_blank", "noopener,noreferrer")
   }
 
   async function handleCopy(e: FormEvent) {
     e.preventDefault()
-    const data = buildShareData()
+    const activeSignOff = commitActiveRoll()
+    const data = buildShareData(activeSignOff)
     if (!data) return
 
     const ok = await copyTextWithFallback(data.shareUrl)
     if (ok) {
       posthog.capture("greeting_link_copied", {
-        sign_off: signOff,
+        sign_off: data.signOff,
         has_sender_name: Boolean(data.trimmedFrom),
       })
       setFallbackUrl("")
@@ -307,19 +426,20 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
   }
 
   async function handleNativeShare() {
-    const data = buildShareData()
+    const activeSignOff = commitActiveRoll()
+    const data = buildShareData(activeSignOff)
     if (!data || !navigator.share) return
 
     try {
       await navigator.share({
         title: `Merry Christmas, ${data.trimmedTo}`,
         text: data.trimmedFrom
-          ? `Merry Christmas, ${data.trimmedTo}! ${signOff} ${data.trimmedFrom}`
+          ? `Merry Christmas, ${data.trimmedTo}! ${data.signOff} ${data.trimmedFrom}`
           : `Merry Christmas, ${data.trimmedTo}!`,
         url: data.shareUrl,
       })
       posthog.capture("greeting_link_copied", {
-        sign_off: signOff,
+        sign_off: data.signOff,
         has_sender_name: Boolean(data.trimmedFrom),
         method: "web_share",
       })
@@ -345,7 +465,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
         <span>Share a Tree</span>
       </Button>
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={handleDialogOpenChange}>
         <DialogContent
           className="max-w-[min(90vw,25rem)] rounded-2xl border border-white/15 bg-zinc-950/95 p-6 shadow-[0_24px_80px_-20px_rgba(0,0,0,0.9),0_0_60px_-18px_rgba(255,217,138,0.24)] ring-0 backdrop-blur-xl desktop:max-w-xl desktop:rounded-3xl desktop:p-8"
           style={{ fontFamily: '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive' }}
@@ -444,9 +564,18 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                   <button
                     type="button"
                     onClick={handleRandomizeSignOff}
-                    className="relative inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 font-sans text-xs font-medium text-amber-200 transition-colors hover:border-amber-200/30 hover:bg-amber-200/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60 before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-['']"
+                    className={`relative inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 font-sans text-xs font-medium text-amber-200 transition-colors hover:border-amber-200/30 hover:bg-amber-200/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60 before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-[''] ${
+                      isRolling
+                        ? "border-amber-200/35 bg-amber-200/12"
+                        : "border-white/10 bg-white/[0.04]"
+                    }`}
                   >
-                    <Shuffle className="size-3" aria-hidden="true" />
+                    <Shuffle
+                      className={`size-3 transition-transform duration-300 ${
+                        isRolling ? "motion-safe:animate-spin" : ""
+                      }`}
+                      aria-hidden="true"
+                    />
                     <span>Surprise me</span>
                   </button>
                 </div>
@@ -467,7 +596,9 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                 >
                   <Sparkles
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-amber-200/70"
+                    className={`pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 transition-colors ${
+                      isRolling ? "text-amber-200" : "text-amber-200/70"
+                    }`}
                   />
                   <Input
                     ref={greetingInputRef}
@@ -482,12 +613,13 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                         : undefined
                     }
                     placeholder="Search greetings or pick a mood..."
-                    value={dropdownOpen ? searchQuery : signOff}
+                    value={dropdownOpen ? searchQuery : displayedSignOff}
                     onFocus={() => {
+                      const activeSignOff = commitActiveRoll()
                       if (dropdownOpen) return
                       const currentIdx = Math.max(
                         0,
-                        GREETING_SIGNOFFS.indexOf(signOff)
+                        GREETING_SIGNOFFS.indexOf(activeSignOff)
                       )
                       shouldScrollRef.current = true
                       setDropdownOpen(true)
@@ -495,10 +627,11 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                       setHighlightedIndex(currentIdx)
                     }}
                     onClick={() => {
+                      const activeSignOff = commitActiveRoll()
                       if (!dropdownOpen) {
                         const currentIdx = Math.max(
                           0,
-                          GREETING_SIGNOFFS.indexOf(signOff)
+                          GREETING_SIGNOFFS.indexOf(activeSignOff)
                         )
                         shouldScrollRef.current = true
                         setDropdownOpen(true)
@@ -507,6 +640,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                       }
                     }}
                     onChange={(e) => {
+                      commitActiveRoll()
                       shouldScrollRef.current = true
                       setSearchQuery(e.target.value)
                       setDropdownOpen(true)
@@ -514,8 +648,64 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                     }}
                     onKeyDown={handleSearchKeyDown}
                     autoComplete="off"
-                    className="h-11 rounded-xl border-white/15 bg-white/[0.04] pr-12 pl-10 text-base text-white placeholder:text-zinc-500 transition-all hover:border-white/25 hover:bg-white/[0.06] focus-visible:border-amber-200/60 focus-visible:bg-white/[0.08] focus-visible:ring-4 focus-visible:ring-amber-200/15 desktop:h-12 desktop:rounded-2xl desktop:pr-14 desktop:text-lg dark:bg-white/[0.04]"
+                    className={`h-11 rounded-xl pr-12 pl-10 text-base placeholder:text-zinc-500 transition-all hover:border-white/25 hover:bg-white/[0.06] focus-visible:border-amber-200/60 focus-visible:bg-white/[0.08] focus-visible:ring-4 focus-visible:ring-amber-200/15 desktop:h-12 desktop:rounded-2xl desktop:pr-14 desktop:text-lg ${
+                      isRolling
+                        ? "border-amber-200/45 bg-white/[0.06] text-transparent caret-transparent select-none dark:bg-white/[0.06]"
+                        : "border-white/15 bg-white/[0.04] text-white dark:bg-white/[0.04]"
+                    }`}
                   />
+                  {rollState && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-px right-12 left-10 overflow-hidden pl-px [mask-image:linear-gradient(to_bottom,transparent_0%,black_20%,black_80%,transparent_100%)] desktop:right-14"
+                    >
+                      <motion.div
+                        key={rollState.id}
+                        initial={{ y: "0%" }}
+                        animate={{
+                          y: `${-((rollState.items.length - 1) / rollState.items.length) * 100}%`,
+                        }}
+                        transition={{
+                          duration: Math.min(
+                            1.3,
+                            0.85 + rollState.items.length * 0.022
+                          ),
+                          ease: [0.12, 0.88, 0.18, 1],
+                        }}
+                        onUpdate={(latest) => {
+                          const rawY =
+                            typeof latest.y === "number"
+                              ? latest.y
+                              : parseFloat(String(latest.y))
+                          if (Number.isNaN(rawY)) return
+                          const count = rollState.items.length
+                          const idx = Math.min(
+                            count - 1,
+                            Math.max(0, Math.round((-rawY / 100) * count))
+                          )
+                          if (idx !== lastPreviewIndexRef.current) {
+                            lastPreviewIndexRef.current = idx
+                            setRollingPreviewIndex(idx)
+                          }
+                        }}
+                        onAnimationComplete={() =>
+                          finishRoll(rollState.id, rollState.target)
+                        }
+                        className="flex flex-col"
+                      >
+                        {rollState.items.map((option, idx) => (
+                          <span
+                            key={`${rollState.id}-${idx}`}
+                            className="flex h-[calc(2.75rem-2px)] shrink-0 items-center desktop:h-[calc(3rem-2px)]"
+                          >
+                            <span className="truncate text-base text-white desktop:text-lg">
+                              {option}
+                            </span>
+                          </span>
+                        ))}
+                      </motion.div>
+                    </div>
+                  )}
                   <button
                     type="button"
                     aria-label={
@@ -639,7 +829,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                   </p>
                   {trimmedFrom && (
                     <p className="mt-1 break-words [overflow-wrap:anywhere] text-sm text-zinc-300 desktop:text-base">
-                      {signOff} {trimmedFrom}
+                      {displayedSignOff} {trimmedFrom}
                     </p>
                   )}
                 </div>

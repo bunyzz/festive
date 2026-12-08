@@ -7,9 +7,11 @@ import { usePathname, useRouter } from "next/navigation";
 import posthog from "posthog-js";
 import { ChevronDown } from "lucide-react";
 import { AskName } from "@/components/name";
+import { AudioPlayer } from "@/components/audio-player";
 import { ShareGreeting } from "@/components/share";
 import { FestiveOverlay } from "@/components/christmas";
 import { Button } from "@/components/ui/button";
+import { pauseAudio, startAudioIfAllowed } from "@/lib/audio";
 import { decodeGreetingSlug, encodeGreetingSlug } from "@/lib/greeting";
 
 const nameListeners = new Set<() => void>();
@@ -157,6 +159,12 @@ function TreeContent() {
         }
     }, [hasUrlGreeting, storedName, router]);
 
+    useEffect(() => {
+        if (name === "") {
+            pauseAudio();
+        }
+    }, [name]);
+
     const [retryCount, setRetryCount] = useState(0);
 
     useEffect(() => {
@@ -196,6 +204,7 @@ function TreeContent() {
         }
         posthog.capture("name_submitted");
         notifyNameChange();
+        void startAudioIfAllowed();
         const slug = encodeGreetingSlug(submittedName);
         router.push(`/${slug}`);
     }
@@ -207,6 +216,7 @@ function TreeContent() {
             // Ignore storage failures in restricted browser modes
         }
         posthog.capture("name_reset");
+        pauseAudio();
         notifyNameChange();
         router.push("/");
     }
@@ -236,15 +246,12 @@ function TreeContent() {
     }
 
     return (
-            <main
-                id="main-content"
-                className="relative flex-1 w-full flex flex-col desktop:flex-row items-center desktop:justify-center desktop:gap-10 lg:gap-16 desktop:px-8 desktop:py-16 bg-black"
-                onClick={() => {
-                    const audio = new Audio("/audio.mp3");
-                    audio.play();
-                }}
-            >
+        <main
+            id="main-content"
+            className="relative flex-1 w-full flex flex-col desktop:flex-row items-center desktop:justify-center desktop:gap-10 lg:gap-16 desktop:px-8 desktop:py-16 bg-black"
+        >
             <FestiveOverlay key="festive-overlay" />
+            <AudioPlayer />
 
             <section
                 aria-label="Christmas tree"
