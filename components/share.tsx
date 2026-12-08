@@ -101,7 +101,6 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
   const [fallbackUrl, setFallbackUrl] = useState("")
   const optionRefs = useRef<(HTMLLIElement | null)[]>([])
   const comboboxRef = useRef<HTMLDivElement>(null)
-  const toInputRef = useRef<HTMLInputElement>(null)
   const greetingInputRef = useRef<HTMLInputElement>(null)
   const shouldScrollRef = useRef(false)
   const copiedTimeoutRef = useRef<number | null>(null)
@@ -145,13 +144,6 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
       filteredGroups.flatMap((group) => group.items.map((item) => item.option)),
     [filteredGroups]
   )
-
-  useEffect(() => {
-    if (!open) return
-    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-      toInputRef.current?.focus()
-    }
-  }, [open])
 
   useEffect(() => {
     if (!dropdownOpen || !shouldScrollRef.current) return
@@ -229,12 +221,14 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
       setSearchQuery("")
       return
     }
-    const currentIdx = Math.max(0, filteredSignOffs.indexOf(signOff))
+    const currentIdx = Math.max(0, GREETING_SIGNOFFS.indexOf(signOff))
     shouldScrollRef.current = true
     setDropdownOpen(true)
     setSearchQuery("")
     setHighlightedIndex(currentIdx)
-    greetingInputRef.current?.focus()
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      greetingInputRef.current?.focus()
+    }
   }
 
   function handleSearchKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -364,8 +358,8 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
             <div className="absolute inset-x-0 top-0 h-32 bg-[radial-gradient(ellipse_80%_65%_at_50%_0%,rgba(255,217,138,0.16),transparent_75%)] desktop:h-40" />
           </div>
 
-          <form onSubmit={handleCopy} className="relative grid gap-4 desktop:gap-5">
-            <DialogHeader className="gap-1.5 pr-10 desktop:gap-2">
+          <form onSubmit={handleCopy} className="relative grid min-w-0 gap-4 desktop:gap-5">
+            <DialogHeader className="min-w-0 gap-1.5 pr-10 desktop:gap-2">
               <DialogTitle
                 className="text-2xl font-bold tracking-tight text-white desktop:text-4xl"
                 style={{ fontFamily: '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive' }}
@@ -377,9 +371,9 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
               </DialogDescription>
             </DialogHeader>
 
-            <FieldGroup className="gap-4">
-              <div className="grid gap-3.5 desktop:grid-cols-2 desktop:gap-4">
-                <Field className="gap-2">
+            <FieldGroup className="min-w-0 gap-4">
+              <div className="grid min-w-0 gap-3.5 desktop:grid-cols-2 desktop:gap-4">
+                <Field className="min-w-0 gap-2">
                   <Label
                     htmlFor="share-to"
                     className="text-sm font-medium text-zinc-200 desktop:text-base"
@@ -392,7 +386,6 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                       className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-zinc-400"
                     />
                     <Input
-                      ref={toInputRef}
                       id="share-to"
                       placeholder="e.g. Alex"
                       value={toName}
@@ -408,7 +401,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                   </div>
                 </Field>
 
-                <Field className="gap-2">
+                <Field className="min-w-0 gap-2">
                   <Label
                     htmlFor="share-from"
                     className="text-sm font-medium text-zinc-200 desktop:text-base"
@@ -440,7 +433,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                 </Field>
               </div>
 
-              <Field className="gap-2.5">
+              <Field className="min-w-0 gap-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <Label
                     htmlFor="share-greeting"
@@ -451,7 +444,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                   <button
                     type="button"
                     onClick={handleRandomizeSignOff}
-                    className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 font-sans text-xs font-medium text-amber-200 transition-colors hover:border-amber-200/30 hover:bg-amber-200/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60"
+                    className="relative inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 font-sans text-xs font-medium text-amber-200 transition-colors hover:border-amber-200/30 hover:bg-amber-200/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60 before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-['']"
                   >
                     <Shuffle className="size-3" aria-hidden="true" />
                     <span>Surprise me</span>
@@ -494,7 +487,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                       if (dropdownOpen) return
                       const currentIdx = Math.max(
                         0,
-                        filteredSignOffs.indexOf(signOff)
+                        GREETING_SIGNOFFS.indexOf(signOff)
                       )
                       shouldScrollRef.current = true
                       setDropdownOpen(true)
@@ -505,7 +498,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                       if (!dropdownOpen) {
                         const currentIdx = Math.max(
                           0,
-                          filteredSignOffs.indexOf(signOff)
+                          GREETING_SIGNOFFS.indexOf(signOff)
                         )
                         shouldScrollRef.current = true
                         setDropdownOpen(true)
@@ -578,9 +571,11 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                                     role="option"
                                     aria-selected={isSelected}
                                     onClick={() => selectSignOff(option)}
-                                    onMouseEnter={() => {
-                                      shouldScrollRef.current = false
-                                      setHighlightedIndex(index)
+                                    onPointerEnter={(e) => {
+                                      if (e.pointerType === "mouse") {
+                                        shouldScrollRef.current = false
+                                        setHighlightedIndex(index)
+                                      }
                                     }}
                                     className={`flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors desktop:min-h-0 desktop:rounded-xl desktop:px-3.5 desktop:py-2 desktop:text-base ${
                                       isHighlighted
@@ -612,7 +607,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
 
             {/* Live festive card preview */}
             <div
-              className={`rounded-xl border px-4 py-3.5 transition-all desktop:rounded-2xl desktop:px-5 desktop:py-4 ${
+              className={`min-w-0 rounded-xl border px-4 py-3.5 transition-all desktop:rounded-2xl desktop:px-5 desktop:py-4 ${
                 trimmedTo
                   ? "border-amber-200/25 bg-gradient-to-b from-amber-200/[0.08] via-white/[0.03] to-emerald-400/[0.04]"
                   : "border-dashed border-white/10 bg-white/[0.02]"
@@ -626,7 +621,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                   <button
                     type="button"
                     onClick={handlePreviewLink}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-0.5 font-sans text-xs font-medium text-zinc-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60"
+                    className="relative inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-md px-2 py-1 font-sans text-xs font-medium text-zinc-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60 before:absolute before:-inset-x-1 before:-inset-y-2 before:content-['']"
                   >
                     <span>Open preview</span>
                     <ExternalLink className="size-3" aria-hidden="true" />
@@ -635,15 +630,15 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
               </div>
 
               {trimmedTo ? (
-                <div className="mt-2 text-center">
+                <div className="mt-2 min-w-0 text-center">
                   <p className="text-xs text-amber-300" aria-hidden="true">
                     ★
                   </p>
-                  <p className="break-words text-lg font-bold text-white desktop:text-2xl">
+                  <p className="break-words [overflow-wrap:anywhere] text-lg font-bold text-white desktop:text-2xl">
                     Merry Christmas, {trimmedTo}
                   </p>
                   {trimmedFrom && (
-                    <p className="mt-1 break-words text-sm text-zinc-300 desktop:text-base">
+                    <p className="mt-1 break-words [overflow-wrap:anywhere] text-sm text-zinc-300 desktop:text-base">
                       {signOff} {trimmedFrom}
                     </p>
                   )}
@@ -656,7 +651,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
             </div>
 
             {fallbackUrl && (
-              <div className="grid gap-1.5 rounded-xl border border-amber-200/30 bg-amber-200/5 p-3">
+              <div className="grid min-w-0 gap-1.5 rounded-xl border border-amber-200/30 bg-amber-200/5 p-3">
                 <Label
                   htmlFor="share-fallback-url"
                   className="font-sans text-xs font-medium text-amber-200"
@@ -668,7 +663,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                   readOnly
                   value={fallbackUrl}
                   onFocus={(e) => e.currentTarget.select()}
-                  className="h-10 rounded-lg border-white/15 bg-black/50 px-3 font-mono text-xs text-white"
+                  className="min-h-11 h-11 rounded-lg border-white/15 bg-black/50 px-3 font-mono text-base text-white desktop:h-10 desktop:text-xs"
                 />
               </div>
             )}

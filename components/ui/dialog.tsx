@@ -92,11 +92,44 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  initialFocus,
+  ref,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
+  ref?: React.Ref<HTMLDivElement>
 }) {
   const keyboardInset = useKeyboardBottomInset()
+  const popupRef = React.useRef<HTMLDivElement>(null)
+
+  const setPopupRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      popupRef.current = node
+      if (typeof ref === "function") {
+        ref(node)
+      } else if (ref) {
+        ;(ref as React.MutableRefObject<HTMLDivElement | null>).current = node
+      }
+    },
+    [ref]
+  )
+
+  const resolvedInitialFocus: DialogPrimitive.Popup.Props["initialFocus"] =
+    initialFocus !== undefined
+      ? initialFocus
+      : (openType) => {
+          if (openType === "touch") {
+            return popupRef.current
+          }
+          if (
+            openType !== "keyboard" &&
+            typeof window !== "undefined" &&
+            !window.matchMedia("(hover: hover) and (pointer: fine)").matches
+          ) {
+            return popupRef.current
+          }
+          return true
+        }
 
   return (
     <DialogPortal>
@@ -109,9 +142,11 @@ function DialogContent({
         }
       >
         <DialogPrimitive.Popup
+          ref={setPopupRef}
+          initialFocus={resolvedInitialFocus}
           data-slot="dialog-content"
           className={cn(
-            "relative m-auto grid w-full max-w-[min(92vw,24rem)] gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            "relative m-auto grid w-full min-w-0 max-w-[min(92vw,24rem)] gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             className
           )}
           {...props}

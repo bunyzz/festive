@@ -97,8 +97,8 @@ export function Footer() {
             <div className="absolute inset-x-0 top-0 h-32 bg-[radial-gradient(ellipse_80%_65%_at_50%_0%,rgba(255,217,138,0.15),transparent_75%)] desktop:h-40" />
           </div>
 
-          <form onSubmit={handleSubmit} className="relative grid gap-4 desktop:gap-5">
-            <DialogHeader className="gap-1.5 pr-10 desktop:gap-2">
+          <form onSubmit={handleSubmit} className="relative grid min-w-0 gap-4 desktop:gap-5">
+            <DialogHeader className="min-w-0 gap-1.5 pr-10 desktop:gap-2">
               <DialogTitle
                 className="text-2xl font-bold tracking-tight text-white desktop:text-4xl"
                 style={{
@@ -115,8 +115,8 @@ export function Footer() {
               </DialogDescription>
             </DialogHeader>
 
-            <FieldGroup className="gap-4">
-              <fieldset className="grid gap-2">
+            <FieldGroup className="min-w-0 gap-4">
+              <fieldset className="grid min-w-0 gap-2">
                 <legend className="text-sm font-medium text-zinc-200 desktop:text-base">
                   Type
                 </legend>
@@ -125,7 +125,7 @@ export function Footer() {
                     type="button"
                     aria-pressed={feedbackType === "bug"}
                     onClick={() => setFeedbackType("bug")}
-                    className={`flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60 desktop:gap-2 desktop:rounded-xl desktop:py-2.5 desktop:text-base ${
+                    className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60 desktop:gap-2 desktop:rounded-xl desktop:py-2.5 desktop:text-base ${
                       feedbackType === "bug"
                         ? "bg-white/12 text-white shadow-sm ring-1 ring-white/15"
                         : "text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200"
@@ -138,7 +138,7 @@ export function Footer() {
                     type="button"
                     aria-pressed={feedbackType === "suggestion"}
                     onClick={() => setFeedbackType("suggestion")}
-                    className={`flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60 desktop:gap-2 desktop:rounded-xl desktop:py-2.5 desktop:text-base ${
+                    className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60 desktop:gap-2 desktop:rounded-xl desktop:py-2.5 desktop:text-base ${
                       feedbackType === "suggestion"
                         ? "bg-white/12 text-white shadow-sm ring-1 ring-white/15"
                         : "text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200"
@@ -150,7 +150,7 @@ export function Footer() {
                 </div>
               </fieldset>
 
-              <Field className="gap-2">
+              <Field className="min-w-0 gap-2">
                 <Label
                   htmlFor="feedback-summary"
                   className="text-sm font-medium text-zinc-200 desktop:text-base"
@@ -174,7 +174,7 @@ export function Footer() {
                 />
               </Field>
 
-              <Field className="gap-2">
+              <Field className="min-w-0 gap-2">
                 <Label
                   htmlFor="feedback-message"
                   className="text-sm font-medium text-zinc-200 desktop:text-base"

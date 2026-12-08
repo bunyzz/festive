@@ -12,7 +12,7 @@ import {
 import { Field, FieldGroup } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useState, type FormEvent } from "react"
 import {
   MAX_NAME_LENGTH,
   normalizeSpaces,
@@ -25,15 +25,7 @@ type AskNameProps = {
 
 export function AskName({ open, onSubmit }: AskNameProps) {
   const [name, setName] = useState("")
-  const inputRef = useRef<HTMLInputElement>(null)
   const trimmedPreview = normalizeSpaces(name)
-
-  useEffect(() => {
-    if (!open) return
-    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-      inputRef.current?.focus()
-    }
-  }, [open])
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -64,8 +56,8 @@ export function AskName({ open, onSubmit }: AskNameProps) {
           <div className="absolute inset-x-0 top-0 h-32 bg-[radial-gradient(ellipse_80%_65%_at_50%_0%,rgba(255,217,138,0.16),transparent_75%)] desktop:h-40" />
         </div>
 
-        <form onSubmit={handleSubmit} className="relative grid gap-5 desktop:gap-6">
-          <DialogHeader className="gap-2 desktop:gap-2.5">
+        <form onSubmit={handleSubmit} className="relative grid min-w-0 gap-5 desktop:gap-6">
+          <DialogHeader className="min-w-0 gap-2 desktop:gap-2.5">
             <DialogTitle
               className="text-2xl font-bold tracking-tight text-white desktop:text-4xl"
               style={{ fontFamily: '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive' }}
@@ -77,8 +69,8 @@ export function AskName({ open, onSubmit }: AskNameProps) {
             </DialogDescription>
           </DialogHeader>
 
-          <FieldGroup>
-            <Field className="gap-2">
+          <FieldGroup className="min-w-0">
+            <Field className="min-w-0 gap-2">
               <div className="flex items-baseline justify-between gap-2">
                 <Label
                   htmlFor="name-1"
@@ -98,7 +90,6 @@ export function AskName({ open, onSubmit }: AskNameProps) {
                   className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-zinc-400 desktop:left-4 desktop:size-5"
                 />
                 <Input
-                  ref={inputRef}
                   id="name-1"
                   name="name"
                   placeholder="e.g. Alex"
@@ -114,11 +105,11 @@ export function AskName({ open, onSubmit }: AskNameProps) {
           </FieldGroup>
 
           {trimmedPreview && (
-            <div className="rounded-xl border border-amber-200/20 bg-gradient-to-b from-amber-200/[0.07] to-white/[0.02] px-4 py-3 text-center desktop:rounded-2xl">
+            <div className="min-w-0 rounded-xl border border-amber-200/20 bg-gradient-to-b from-amber-200/[0.07] to-white/[0.02] px-4 py-3 text-center desktop:rounded-2xl">
               <p className="font-sans text-[11px] font-semibold tracking-wider text-amber-200/75 uppercase">
                 Preview
               </p>
-              <p className="mt-1 break-words text-lg font-bold text-white desktop:text-xl">
+              <p className="mt-1 break-words [overflow-wrap:anywhere] text-lg font-bold text-white desktop:text-xl">
                 Merry Christmas, {trimmedPreview}
               </p>
             </div>

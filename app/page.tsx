@@ -236,10 +236,14 @@ function TreeContent() {
     }
 
     return (
-        <main
-            id="main-content"
-            className="relative flex-1 w-full flex flex-col desktop:flex-row items-center desktop:justify-center desktop:gap-16 desktop:px-8 desktop:py-16 bg-black"
-        >
+            <main
+                id="main-content"
+                className="relative flex-1 w-full flex flex-col desktop:flex-row items-center desktop:justify-center desktop:gap-10 lg:gap-16 desktop:px-8 desktop:py-16 bg-black"
+                onClick={() => {
+                    const audio = new Audio("/audio.mp3");
+                    audio.play();
+                }}
+            >
             <FestiveOverlay key="festive-overlay" />
 
             <section
@@ -271,7 +275,7 @@ function TreeContent() {
                     <div
                         role="status"
                         aria-live="polite"
-                        className="flex w-[min(90vw,480px)] h-[clamp(300px,68svh,480px)] desktop:w-[min(44vw,520px)] desktop:h-[clamp(340px,62vh,560px)] items-center justify-center text-zinc-400"
+                        className="flex w-[min(90vw,480px)] h-[clamp(300px,68svh,480px)] [@media(max-height:560px)]:h-[clamp(180px,54svh,300px)] desktop:w-[min(44vw,520px)] desktop:h-[clamp(340px,62vh,560px)] items-center justify-center text-zinc-400"
                     >
                         <span className="text-base desktop:text-lg">
                             Decorating your tree...
@@ -314,17 +318,17 @@ function TreeContent() {
                             </style>
                             ${output}
                         `}
-                        className="w-[min(90vw,480px)] h-[clamp(300px,68svh,480px)] desktop:w-[min(44vw,520px)] desktop:h-[clamp(340px,62vh,560px)] rounded-lg bg-transparent pointer-events-none"
+                        className="w-[min(90vw,480px)] h-[clamp(300px,68svh,480px)] [@media(max-height:560px)]:h-[clamp(180px,54svh,300px)] desktop:w-[min(44vw,520px)] desktop:h-[clamp(340px,62vh,560px)] rounded-lg bg-transparent pointer-events-none"
                     />
                 )}
                 <button
                     type="button"
                     onClick={handleScrollToMessage}
-                    className="desktop:hidden mt-2 inline-flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-4 py-2 text-zinc-200 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60 motion-safe:animate-bounce"
+                    className="desktop:hidden mt-2 inline-flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-4 py-2 text-zinc-200 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/60"
                 >
                     <span className="text-base font-medium tracking-wide whitespace-nowrap">
                         Scroll for message
-                    </span>
+                    </span> 
                     <ChevronDown className="size-5" aria-hidden="true" />
                 </button>
             </section>
@@ -332,17 +336,17 @@ function TreeContent() {
             <section
                 id="greeting-message"
                 aria-label="Greeting message"
-                className="relative z-20 min-h-[55svh] [@media(max-height:560px)]:min-h-[45svh] w-full flex flex-col items-center justify-center desktop:items-start desktop:min-h-0 desktop:w-auto gap-4 text-center desktop:text-left max-w-xl px-6 py-12 desktop:p-0"
+                className="relative z-20 min-h-[55svh] [@media(max-height:560px)]:min-h-[45svh] w-full flex flex-col items-center justify-center desktop:items-start desktop:min-h-0 desktop:min-w-0 desktop:flex-1 gap-4 text-center desktop:text-left max-w-xl px-6 py-12 desktop:p-0"
             >
                 <h1
-                    className="max-w-full break-words text-4xl sm:text-5xl desktop:text-7xl font-bold leading-tight"
+                    className="max-w-full break-words [overflow-wrap:anywhere] text-4xl sm:text-5xl desktop:text-5xl lg:text-7xl font-bold leading-tight"
                     style={{ fontFamily: '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive' }}
                 >
                     Merry Christmas, {name}
                 </h1>
                 {from && (
                     <p
-                        className="max-w-full break-words text-2xl sm:text-3xl desktop:text-5xl font-bold text-zinc-300"
+                        className="max-w-full break-words [overflow-wrap:anywhere] text-2xl sm:text-3xl desktop:text-3xl lg:text-5xl font-bold text-zinc-300"
                         style={{ fontFamily: '"Comic Sans MS", "Comic Sans", var(--font-comic-relief), cursive' }}
                     >
                         {signOff || "From"} {from}
