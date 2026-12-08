@@ -65,7 +65,11 @@ for i in range(1, 14):
     for _ in range(2 * i - 1):
         if random.random() < 0.25:
             color = bauble_colors[random.choice(color_names)]
-            parts.append(f'<span style="color:{color}">o</span>')
+            dur = 3.2 + random.random() * 3.6
+            delay = -random.random() * 6.8
+            parts.append(
+                f'<span class="bauble" style="color:{color};--dur:{dur:.2f}s;--delay:{delay:.2f}s">o</span>'
+            )
         else:
             parts.append('<span style="color:#22c55e">*</span>')
     lines.append("".join(parts))
@@ -321,6 +325,78 @@ function TreeContent() {
                                     font-size: min(5.2vh, 6.1vw) !important;
                                     line-height: 1.15 !important;
                                     margin: 0 !important;
+                                }
+
+                                .bauble {
+                                    display: inline-block;
+                                    position: relative;
+                                    animation: bauble-glow var(--dur, 4.5s) ease-in-out var(--delay, 0s) infinite;
+                                }
+
+                                .bauble::before {
+                                    content: "";
+                                    display: inline-block;
+                                    width: 0.82ch;
+                                    height: 0.96ex;
+                                    margin-right: -0.82ch;
+                                    vertical-align: baseline;
+                                    border-radius: 50%;
+                                    background: radial-gradient(
+                                        circle at 38% 35%,
+                                        rgba(255, 255, 255, 0.75) 0%,
+                                        currentColor 45%,
+                                        currentColor 100%
+                                    );
+                                    box-shadow: 0 0 0.22em currentColor, 0 0 0.55em currentColor;
+                                    transform: translateX(0.09ch) translateY(-0.02ex) scale(0.7);
+                                    opacity: 0;
+                                    will-change: opacity, transform;
+                                    animation: bauble-fill var(--dur, 4.5s) ease-in-out var(--delay, 0s) infinite;
+                                }
+
+                                @keyframes bauble-fill {
+                                    0%, 80%, 100% {
+                                        opacity: 0;
+                                        transform: translateX(0.09ch) translateY(-0.02ex) scale(0.7);
+                                    }
+                                    86% {
+                                        opacity: 1;
+                                        transform: translateX(0.09ch) translateY(-0.02ex) scale(1.08);
+                                    }
+                                    91% {
+                                        opacity: 0.95;
+                                        transform: translateX(0.09ch) translateY(-0.02ex) scale(1);
+                                    }
+                                    96% {
+                                        opacity: 0;
+                                        transform: translateX(0.09ch) translateY(-0.02ex) scale(0.78);
+                                    }
+                                }
+
+                                @keyframes bauble-glow {
+                                    0%, 80%, 100% {
+                                        text-shadow: none;
+                                        filter: brightness(1);
+                                    }
+                                    86% {
+                                        text-shadow: 0 0 0.28em currentColor, 0 0 0.65em currentColor;
+                                        filter: brightness(1.3);
+                                    }
+                                    91% {
+                                        text-shadow: 0 0 0.18em currentColor;
+                                        filter: brightness(1.15);
+                                    }
+                                    96% {
+                                        text-shadow: none;
+                                        filter: brightness(1);
+                                    }
+                                }
+
+                                @media (prefers-reduced-motion: reduce) {
+                                    .bauble,
+                                    .bauble::before {
+                                        animation: none;
+                                    }
                                 }
                             </style>
                             ${output}

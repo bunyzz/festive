@@ -15,7 +15,7 @@ export async function generateMetadata({
     };
   }
 
-  const { name, from, signOff } = decoded;
+  const { name, from, signOff } = decoded;  
   const title = from
     ? `Merry Christmas, ${name} — From ${from}`
     : `Merry Christmas, ${name}`;

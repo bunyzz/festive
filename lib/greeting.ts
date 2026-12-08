@@ -96,6 +96,28 @@ export function normalizeSpaces(value: string): string {
   return value.trim().replace(/\s+/g, " ");
 }
 
+function obfuscateSlug(value: string): string {
+  const chars = value.split("").reverse();
+  if (chars.length > 7) {
+    [chars[2], chars[7]] = [chars[7], chars[2]];
+  }
+  if (chars.length > 3) {
+    [chars[3], chars[0]] = [chars[0], chars[3]];
+  }
+  return chars.join("");
+}
+
+function deobfuscateSlug(value: string): string {
+  const chars = value.split("");
+  if (chars.length > 3) {
+    [chars[3], chars[0]] = [chars[0], chars[3]];
+  }
+  if (chars.length > 7) {
+    [chars[2], chars[7]] = [chars[7], chars[2]];
+  }
+  return chars.reverse().join("");
+}
+
 export function encodeGreetingSlug(
   name: string,
   from = "",
@@ -121,17 +143,20 @@ export function encodeGreetingSlug(
   for (const byte of bytes) {
     binary += String.fromCharCode(byte);
   }
-  return btoa(binary)
+  const base64Url = btoa(binary)
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
     .replace(/=+$/, "");
+
+  return obfuscateSlug(base64Url);
 }
 
 export function decodeGreetingSlug(slug: string): DecodedGreeting | null {
   if (!slug) return null;
 
   try {
-    const normalized = decodeURIComponent(slug)
+    const restored = deobfuscateSlug(decodeURIComponent(slug));
+    const normalized = restored
       .replace(/-/g, "+")
       .replace(/_/g, "/");
     const padded =
