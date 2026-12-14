@@ -94,6 +94,10 @@ function buildSignOffReel(current: string, target: string): string[] {
   return items
 }
 
+function getRollDuration(itemCount: number): number {
+  return Math.min(1.3, 0.85 + itemCount * 0.022)
+}
+
 function subscribeNoop() {
   return () => {}
 }
@@ -156,6 +160,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
   const shouldScrollRef = useRef(false)
   const copiedTimeoutRef = useRef<number | null>(null)
   const rollIdRef = useRef(0)
+  const rollTimeoutRef = useRef<number | null>(null)
   const lastPreviewIndexRef = useRef(0)
   const prefersReducedMotion = useReducedMotion()
 
@@ -231,6 +236,9 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
       if (copiedTimeoutRef.current !== null) {
         window.clearTimeout(copiedTimeoutRef.current)
       }
+      if (rollTimeoutRef.current !== null) {
+        window.clearTimeout(rollTimeoutRef.current)
+      }
     }
   }, [])
 
@@ -262,10 +270,6 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     rollIdRef.current += 1
     setRollState(null)
     setSignOff(target)
-    posthog.capture("greeting_style_selected", {
-      sign_off: target,
-      method: "random",
-    })
     return target
   }
 
@@ -289,15 +293,13 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     setFallbackUrl("")
   }
 
-  function finishRoll(rollId: number, target: string) {
+  function finishRoll(rollId: number) {
     if (rollIdRef.current !== rollId) return
+    if (rollTimeoutRef.current !== null) {
+      window.clearTimeout(rollTimeoutRef.current)
+      rollTimeoutRef.current = null
+    }
     setRollState(null)
-    setSignOff(target)
-    posthog.capture("greeting_style_selected", {
-      sign_off: target,
-      method: "random",
-    })
-    setStatusMessage(`Selected greeting style: ${target}`)
   }
 
   function handleRandomizeSignOff() {
@@ -329,6 +331,23 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     lastPreviewIndexRef.current = 0
     setRollingPreviewIndex(0)
     setRollState({ id: nextId, items, target: picked })
+
+    // Commit the pick immediately so the dropdown, preview and share link
+    // update even if the reel animation's completion callback never fires
+    setSignOff(picked)
+    posthog.capture("greeting_style_selected", {
+      sign_off: picked,
+      method: "random",
+    })
+    setStatusMessage(`Selected greeting style: ${picked}`)
+
+    if (rollTimeoutRef.current !== null) {
+      window.clearTimeout(rollTimeoutRef.current)
+    }
+    rollTimeoutRef.current = window.setTimeout(
+      () => finishRoll(nextId),
+      getRollDuration(items.length) * 1000 + 150
+    )
   }
 
   function toggleDropdown() {
@@ -666,10 +685,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                           y: `${-((rollState.items.length - 1) / rollState.items.length) * 100}%`,
                         }}
                         transition={{
-                          duration: Math.min(
-                            1.3,
-                            0.85 + rollState.items.length * 0.022
-                          ),
+                          duration: getRollDuration(rollState.items.length),
                           ease: [0.12, 0.88, 0.18, 1],
                         }}
                         onUpdate={(latest) => {
@@ -688,9 +704,7 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                             setRollingPreviewIndex(idx)
                           }
                         }}
-                        onAnimationComplete={() =>
-                          finishRoll(rollState.id, rollState.target)
-                        }
+                        onAnimationComplete={() => finishRoll(rollState.id)}
                         className="flex flex-col"
                       >
                         {rollState.items.map((option, idx) => (
