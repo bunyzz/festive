@@ -331,9 +331,6 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
     lastPreviewIndexRef.current = 0
     setRollingPreviewIndex(0)
     setRollState({ id: nextId, items, target: picked })
-
-    // Commit the pick immediately so the dropdown, preview and share link
-    // update even if the reel animation's completion callback never fires
     setSignOff(picked)
     posthog.capture("greeting_style_selected", {
       sign_off: picked,
@@ -745,6 +742,8 @@ export function ShareGreeting({ defaultFrom }: ShareGreetingProps) {
                       id="greeting-options-list"
                       role="listbox"
                       aria-label="Greeting styles"
+                      // Keep focus on the input so its onBlur doesn't close the list before the option click lands
+                      onMouseDown={(e) => e.preventDefault()}
                       className="absolute z-50 mt-2 max-h-52 w-full overflow-y-auto overscroll-contain rounded-xl border border-white/15 bg-zinc-900/95 p-1.5 shadow-2xl backdrop-blur-xl desktop:max-h-60 desktop:rounded-2xl"
                     >
                       {filteredGroups.length === 0 ? (

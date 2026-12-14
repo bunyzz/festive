@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { connection } from "next/server";
 import TreePage from "../page";
 import { decodeGreetingSlug } from "@/lib/greeting";
 
@@ -39,4 +41,19 @@ export async function generateMetadata({
   };
 }
 
-export default TreePage;
+// Marks the route as dynamic so the per-greeting generateMetadata() can read params
+async function DynamicMarker() {
+  await connection();
+  return null;
+}
+
+export default function GreetingPage() {
+  return (
+    <>
+      <TreePage />
+      <Suspense fallback={null}>
+        <DynamicMarker />
+      </Suspense>
+    </>
+  );
+}
